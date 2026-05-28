@@ -39,21 +39,12 @@ setup.bat
 **Kakao REST (선택)** — 지오코딩(주소→좌표 변환)  
 [developers.kakao.com](https://developers.kakao.com) → 앱 생성 → REST API 키
 
-### 3. 환경 설정
-```bash
-cp .env.example .env
-# .env 파일을 열어 API 키 입력
-```
+### 3. API 키 입력
+`setup.bat` 실행 후 생성된 `.env` 파일을 열어 API 키를 입력합니다.
 
-### 4. 샘플 DB로 빠르게 시작 (선택)
-API 키 없이 웹 UI를 먼저 둘러보고 싶다면 `data/apt_sample.db`를 사용할 수 있습니다.
-각 테이블당 1행씩 들어 있는 테스트용 DB입니다.
-```bash
-cp data/apt_sample.db data/apt.db
-python scripts/run_web.py --open-browser
-```
+> `setup.bat`이 `.env` 생성과 샘플 DB(`apt_sample.db` → `apt.db`) 복사를 자동으로 처리합니다.
 
-### 5. 참조 데이터 동기화 (선택)
+### 4. 참조 데이터 동기화 (선택)
 역·학교 위치 데이터는 git에 기본값이 포함되어 있습니다. 새 노선 개통이나 학교 추가 시에만 갱신하면 됩니다.
 
 | 파일 | 원천 | API 키 |
@@ -66,7 +57,7 @@ python scripts/sync_stations_capital.py
 python scripts/sync_schools_public.py
 ```
 
-### 6. 초기 데이터 수집
+### 5. 초기 데이터 수집
 ```bash
 python apt_analysis.py regions init
 python apt_analysis.py regions activate 11680   # 강남구
@@ -92,6 +83,16 @@ CLI 명령어를 직접 실행하거나, **Claude Code와 함께** 자연어로 
 "지하철역 데이터 최신으로 갱신해줘"
 "학교 데이터 동기화해줘"
 ```
+
+### /apt 스킬 (재개발·재건축 분석)
+Claude Code에서 `/apt` 슬래시 커맨드로 단지명을 입력하면 재개발·재건축 분석 HTML 페이지를 자동 생성합니다.
+
+```
+/apt 반포주공1단지
+/apt 둔촌주공
+```
+
+타임라인, 단계별 시세 영향, 주변 연립·단독 가격 추이, 조합원 평형 배정 정보가 포함된 독립 실행 HTML 파일로 생성됩니다 (서버 불필요).
 
 ### 웹 UI 실행
 ```bash
