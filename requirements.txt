@@ -1,0 +1,9 @@
+requests
+python-dotenv
+matplotlib
+pandas
+pytest
+fastapi
+uvicorn
+jinja2
+httpx

@@ -1,0 +1,155 @@
+{% extends "base.html" %}
+
+{% block content %}
+<section class="panel">
+  <h1>운영 실행 / 관리 (2차)</h1>
+  <p class="muted">로컬에서 운영 스크립트를 실행하고 작업 이력/로그를 확인합니다.</p>
+  {% if msg %}
+    <div class="card" style="margin-top:8px; border-color:#93c5fd; background:#eff6ff;">
+      <div class="value" style="font-size:14px; font-weight:600; color:#1d4ed8;">{{ msg }}</div>
+    </div>
+  {% endif %}
+</section>
+
+<section class="stack">
+  <article class="panel">
+    <h2>1) Monthly Refresh</h2>
+    <form method="post" action="/operations/monthly-refresh">
+      <div class="filters" style="grid-template-columns: repeat(3, minmax(0, 1fr));">
+        <div>
+          <label for="monthly_months_backfill">months_backfill</label>
+          <input id="monthly_months_backfill" name="months_backfill" type="number" min="1" max="24" value="{{ defaults.monthly_months_backfill }}" />
+        </div>
+        <div>
+          <label for="monthly_raw_xml">raw_xml</label>
+          <select id="monthly_raw_xml" name="raw_xml">
+            <option value="drop" {% if defaults.monthly_raw_xml == 'drop' %}selected{% endif %}>drop</option>
+            <option value="keep" {% if defaults.monthly_raw_xml == 'keep' %}selected{% endif %}>keep</option>
+          </select>
+        </div>
+        <div>
+          <label for="monthly_num_rows">num_of_rows</label>
+          <input id="monthly_num_rows" name="num_of_rows" type="number" min="10" max="10000" value="{{ defaults.monthly_num_of_rows }}" />
+        </div>
+      </div>
+      <label for="monthly_regions" style="font-size:12px; color:#5b6880;">regions (optional, comma separated)</label>
+      <input id="monthly_regions" name="regions" placeholder="11680,11710" />
+      <label for="monthly_export" style="font-size:12px; color:#5b6880; margin-top:8px; display:block;">no_data_export (optional)</label>
+      <input id="monthly_export" name="no_data_export" placeholder="reports/202602_no_data_trend.txt" />
+      <label style="display:flex; align-items:center; gap:8px; margin-top:8px; font-size:13px; color:#334155;">
+        <input type="checkbox" name="skip_no_data_trend" style="width:auto;" />
+        skip no_data_trend
+      </label>
+      <button type="submit">monthly_refresh 실행</button>
+    </form>
+  </article>
+
+  <article class="panel">
+    <h2>2) Rerun Incomplete</h2>
+    <form method="post" action="/operations/rerun-incomplete">
+      <div class="filters" style="grid-template-columns: repeat(3, minmax(0, 1fr));">
+        <div>
+          <label for="rerun_limit">limit</label>
+          <input id="rerun_limit" name="limit" type="number" min="1" max="10000" value="{{ defaults.rerun_limit }}" />
+        </div>
+        <div>
+          <label for="rerun_raw_xml">raw_xml</label>
+          <select id="rerun_raw_xml" name="raw_xml">
+            <option value="drop" {% if defaults.rerun_raw_xml == 'drop' %}selected{% endif %}>drop</option>
+            <option value="keep" {% if defaults.rerun_raw_xml == 'keep' %}selected{% endif %}>keep</option>
+          </select>
+        </div>
+        <div>
+          <label for="rerun_num_rows">num_of_rows</label>
+          <input id="rerun_num_rows" name="num_of_rows" type="number" min="10" max="10000" value="{{ defaults.rerun_num_of_rows }}" />
+        </div>
+      </div>
+      <label for="rerun_lawd_cd" style="font-size:12px; color:#5b6880;">lawd_cd (optional)</label>
+      <input id="rerun_lawd_cd" name="lawd_cd" placeholder="11680" />
+      <button type="submit">rerun_incomplete 실행</button>
+    </form>
+  </article>
+</section>
+
+<section class="stack">
+  <article class="panel">
+    <h2>3) no_data Trend</h2>
+    <form method="post" action="/operations/no-data-trend">
+      <div class="filters" style="grid-template-columns: repeat(3, minmax(0, 1fr));">
+        <div>
+          <label for="no_data_start">start_yyyymm</label>
+          <input id="no_data_start" name="start_yyyymm" placeholder="202511" />
+        </div>
+        <div>
+          <label for="no_data_end">end_yyyymm</label>
+          <input id="no_data_end" name="end_yyyymm" placeholder="202601" />
+        </div>
+        <div>
+          <label for="no_data_months">months (start/end 없을 때)</label>
+          <input id="no_data_months" name="months" type="number" min="1" max="24" value="{{ defaults.no_data_months }}" />
+        </div>
+      </div>
+      <label for="no_data_export" style="font-size:12px; color:#5b6880;">export path (optional)</label>
+      <input id="no_data_export" name="export_path" placeholder="reports/latest_no_data_trend.txt" />
+      <label style="display:flex; align-items:center; gap:8px; margin-top:8px; font-size:13px; color:#334155;">
+        <input type="checkbox" name="fail_on_inconsistency" style="width:auto;" />
+        fail_on_inconsistency
+      </label>
+      <button type="submit">no_data_trend 실행</button>
+    </form>
+  </article>
+
+  <article class="panel">
+    <h2>4) Regions 관리</h2>
+    <form method="post" action="/operations/regions/set-active">
+      <label for="region_codes_on" style="font-size:12px; color:#5b6880;">activate codes</label>
+      <input id="region_codes_on" name="codes" placeholder="11680,11710" />
+      <input type="hidden" name="mode" value="activate" />
+      <button type="submit">활성화</button>
+    </form>
+
+    <form method="post" action="/operations/regions/set-active" style="margin-top:12px;">
+      <label for="region_codes_off" style="font-size:12px; color:#5b6880;">deactivate codes</label>
+      <input id="region_codes_off" name="codes" placeholder="11680,11710" />
+      <input type="hidden" name="mode" value="deactivate" />
+      <button type="submit">비활성화</button>
+    </form>
+  </article>
+</section>
+
+<section class="panel files">
+  <h2>작업 이력 (최근 {{ jobs|length }}건)</h2>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>job_id</th>
+          <th>job_type</th>
+          <th>status</th>
+          <th>started_at</th>
+          <th>ended_at</th>
+          <th>exit_code</th>
+          <th>params</th>
+          <th>detail</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for job in jobs %}
+          <tr>
+            <td><code>{{ job.job_id[:8] }}</code></td>
+            <td>{{ job.job_type }}</td>
+            <td>{{ job.status }}</td>
+            <td>{{ job.started_at }}</td>
+            <td>{{ job.ended_at }}</td>
+            <td>{{ job.exit_code }}</td>
+            <td><code>{{ job.params }}</code></td>
+            <td><a href="/settings/operations/jobs/{{ job.job_id }}">보기</a></td>
+          </tr>
+        {% else %}
+          <tr><td colspan="8" class="muted">job_runs 이력이 없습니다.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}

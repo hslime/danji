@@ -1,0 +1,113 @@
+{% extends "base.html" %}
+
+{% block content %}
+<section class="panel">
+  <h1>운영 대시보드</h1>
+  {% if snapshot.latest_yyyymm %}
+    <p class="muted">최신 수집 월: <strong>{{ snapshot.latest_yyyymm }}</strong></p>
+  {% else %}
+    <p class="muted">ingestion_month_status 데이터가 없습니다.</p>
+  {% endif %}
+
+  <div class="grid">
+    <div class="card">
+      <div class="label">latest total</div>
+      <div class="value">{{ snapshot.latest_total }}</div>
+    </div>
+    <div class="card">
+      <div class="label">success</div>
+      <div class="value ok">{{ snapshot.latest_counts.success }}</div>
+    </div>
+    <div class="card">
+      <div class="label">partial</div>
+      <div class="value warn">{{ snapshot.latest_counts.partial }}</div>
+    </div>
+    <div class="card">
+      <div class="label">failed</div>
+      <div class="value err">{{ snapshot.latest_counts.failed }}</div>
+    </div>
+  </div>
+</section>
+
+<section class="stack">
+  <article class="panel">
+    <h2>최근 월별 상태 추이</h2>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>yyyymm</th>
+            <th>success</th>
+            <th>partial</th>
+            <th>failed</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for row in snapshot.recent_status_rows %}
+            <tr>
+              <td>{{ row.yyyymm }}</td>
+              <td>{{ row.success_count }}</td>
+              <td>{{ row.partial_count }}</td>
+              <td>{{ row.failed_count }}</td>
+            </tr>
+          {% else %}
+            <tr><td colspan="4" class="muted">데이터 없음</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </article>
+
+  <article class="panel">
+    <h2>최신 월 status_reason 분포</h2>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>status_reason</th>
+            <th>count</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for row in snapshot.latest_reason_counts %}
+            <tr>
+              <td>{{ row.status_reason }}</td>
+              <td>{{ row.count }}</td>
+            </tr>
+          {% else %}
+            <tr><td colspan="2" class="muted">데이터 없음</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </article>
+</section>
+
+<section class="panel files">
+  <h2>최근 산출물</h2>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>파일명</th>
+          <th>kind</th>
+          <th>size(bytes)</th>
+          <th>modified_at</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for file in report_files %}
+          <tr>
+            <td><a href="/settings/reports/view/{{ file.name }}">{{ file.name }}</a></td>
+            <td>{{ file.kind }}</td>
+            <td>{{ file.size_bytes }}</td>
+            <td>{{ file.modified_at }}</td>
+          </tr>
+        {% else %}
+          <tr><td colspan="4" class="muted">reports 디렉터리에 파일이 없습니다.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}

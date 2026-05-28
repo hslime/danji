@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+
+{% block content %}
+<section class="panel">
+  <h1>작업 상세: {{ job.job_id }}</h1>
+  <p class="muted"><a href="/settings/operations">작업 목록으로</a></p>
+
+  <div class="table-wrap" style="max-height:none;">
+    <table>
+      <tbody>
+        <tr><th>job_type</th><td>{{ job.job_type }}</td></tr>
+        <tr><th>status</th><td>{{ job.status }}</td></tr>
+        <tr><th>created_at</th><td>{{ job.created_at }}</td></tr>
+        <tr><th>started_at</th><td>{{ job.started_at }}</td></tr>
+        <tr><th>ended_at</th><td>{{ job.ended_at }}</td></tr>
+        <tr><th>exit_code</th><td>{{ job.exit_code }}</td></tr>
+        <tr><th>error_msg</th><td>{{ job.error_msg }}</td></tr>
+        <tr><th>params</th><td><code>{{ job.params }}</code></td></tr>
+        <tr><th>command</th><td><code>{{ job.command }}</code></td></tr>
+        <tr><th>stdout_path</th><td>{{ job.stdout_path }}</td></tr>
+        <tr><th>stderr_path</th><td>{{ job.stderr_path }}</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section class="stack">
+  <article class="panel">
+    <h2>stdout</h2>
+    <pre>{{ stdout_preview }}</pre>
+  </article>
+
+  <article class="panel">
+    <h2>stderr</h2>
+    <pre>{{ stderr_preview }}</pre>
+  </article>
+</section>
+{% endblock %}

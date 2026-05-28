@@ -1,0 +1,4 @@
+station_id,station_name,line_name,latitude,longitude
+st-seoul-2-gangnam,강남역,2호선,37.497175,127.027926
+st-seoul-2-yeoksam,역삼역,2호선,37.500622,127.036456
+st-seoul-9-sinnonhyeon,신논현역,9호선,37.504598,127.025060

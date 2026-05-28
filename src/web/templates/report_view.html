@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+
+{% block content %}
+<section class="panel">
+  <h1>파일 보기: {{ file_name }}</h1>
+  <p class="muted">
+    <a href="/settings/reports">목록으로</a> |
+    <a href="{{ raw_path }}">원본 열기</a>
+  </p>
+
+  {% if kind == "image" %}
+    <div class="image-wrap">
+      <img src="{{ raw_path }}" alt="{{ file_name }}" />
+    </div>
+  {% else %}
+    <pre>{{ text_preview }}</pre>
+  {% endif %}
+</section>
+{% endblock %}

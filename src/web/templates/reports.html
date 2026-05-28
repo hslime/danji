@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+
+{% block content %}
+<section class="panel files">
+  <h1>산출물 목록</h1>
+  <p class="muted">`reports/` 디렉터리 파일을 최신 수정 시간 순으로 보여줍니다.</p>
+
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>파일명</th>
+          <th>kind</th>
+          <th>size(bytes)</th>
+          <th>modified_at</th>
+          <th>raw</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for file in files %}
+          <tr>
+            <td><a href="/settings/reports/view/{{ file.name }}">{{ file.name }}</a></td>
+            <td>{{ file.kind }}</td>
+            <td>{{ file.size_bytes }}</td>
+            <td>{{ file.modified_at }}</td>
+            <td><a href="/settings/reports/raw/{{ file.name }}">열기</a></td>
+          </tr>
+        {% else %}
+          <tr><td colspan="5" class="muted">파일이 없습니다.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}

@@ -1,0 +1,1036 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>%%PAGE_TITLE%%</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: 'Apple SD Gothic Neo', 'Noto Sans KR', sans-serif; background: #0f1117; color: #e0e0e0; }
+
+    .hero {
+      background: linear-gradient(135deg, #1a1f35 0%, #0d1b2a 100%);
+      border-bottom: 1px solid #2a3450;
+      padding: 48px 24px 40px;
+      text-align: center;
+    }
+    .hero .tag {
+      display: inline-block;
+      background: #2563eb20;
+      border: 1px solid #2563eb60;
+      color: #60a5fa;
+      padding: 4px 14px;
+      border-radius: 100px;
+      font-size: 12px;
+      letter-spacing: 0.05em;
+      margin-bottom: 16px;
+    }
+    .hero h1 { font-size: 28px; font-weight: 700; color: #fff; line-height: 1.3; }
+    .hero .subtitle { margin-top: 8px; color: #94a3b8; font-size: 14px; }
+    .hero .meta { margin-top: 20px; display: flex; justify-content: center; gap: 32px; flex-wrap: wrap; }
+    .hero .meta-item { text-align: center; }
+    .hero .meta-item .val { font-size: 20px; font-weight: 700; color: #60a5fa; }
+    .hero .meta-item .lab { font-size: 11px; color: #64748b; margin-top: 2px; }
+
+    section { max-width: 1100px; margin: 0 auto; padding: 48px 24px; }
+    section + section { padding-top: 0; }
+
+    h2 { font-size: 18px; font-weight: 700; color: #f1f5f9; margin-bottom: 8px; }
+    .section-note { font-size: 12px; color: #64748b; margin-bottom: 24px; }
+
+    /* Timeline */
+    .timeline-wrap { overflow-x: auto; padding-bottom: 8px; }
+    .timeline { display: flex; min-width: 720px; position: relative; padding: 0 20px; margin-top: 8px; }
+    .timeline::before {
+      content: '';
+      position: absolute;
+      top: 32px;
+      left: 20px; right: 20px;
+      height: 2px;
+      background: linear-gradient(90deg, #1e3a5f, #2563eb, #7c3aed, #be123c, #b45309, #059669);
+    }
+    .tl-item {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      position: relative;
+    }
+    .tl-dot {
+      width: 16px; height: 16px;
+      border-radius: 50%;
+      border: 2px solid;
+      background: #0f1117;
+      margin-top: 24px;
+      flex-shrink: 0;
+      z-index: 1;
+    }
+    .tl-content {
+      margin-top: 12px;
+      text-align: center;
+      padding: 0 4px;
+    }
+    .tl-date { font-size: 11px; font-weight: 700; }
+    .tl-label { font-size: 11px; color: #94a3b8; margin-top: 3px; line-height: 1.4; }
+    .tl-desc { font-size: 10px; color: #475569; margin-top: 3px; }
+
+    /* Legend pill */
+    .legend-row { display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 16px; }
+    .legend-pill {
+      display: flex; align-items: center; gap: 6px;
+      background: #1e2538; border: 1px solid #2a3450;
+      padding: 4px 12px; border-radius: 100px;
+      font-size: 12px; color: #cbd5e1;
+    }
+    .legend-pill .dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
+
+    /* Chart card */
+    .chart-card {
+      background: #161b2e;
+      border: 1px solid #1e2d4a;
+      border-radius: 12px;
+      padding: 24px;
+      margin-bottom: 24px;
+    }
+    .chart-title { font-size: 14px; font-weight: 600; color: #e2e8f0; margin-bottom: 4px; }
+    .chart-sub { font-size: 11px; color: #64748b; margin-bottom: 20px; }
+    .chart-wrap { position: relative; height: 300px; }
+
+    /* Event annotations legend */
+    .event-legend {
+      display: flex; flex-wrap: wrap; gap: 12px;
+      margin-top: 12px; padding-top: 12px;
+      border-top: 1px solid #1e2d4a;
+    }
+    .event-legend span { font-size: 11px; color: #64748b; }
+    .event-legend .ev { display: flex; align-items: center; gap: 5px; font-size: 11px; color: #94a3b8; }
+    .event-legend .ev::before { content: ''; display: block; width: 16px; height: 2px; }
+    .ev-착공::before { background: #f59e0b; border-top: 2px dashed #f59e0b; }
+    .ev-입주::before { background: #10b981; border-top: 2px dashed #10b981; }
+
+    /* Summary table */
+    .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; margin-top: 16px; }
+    .stat-box {
+      background: #161b2e; border: 1px solid #1e2d4a; border-radius: 10px; padding: 16px;
+    }
+    .stat-box .label { font-size: 11px; color: #64748b; margin-bottom: 6px; }
+    .stat-box .value { font-size: 20px; font-weight: 700; color: #60a5fa; }
+    .stat-box .change { font-size: 11px; margin-top: 4px; }
+    .up { color: #f87171; }
+    .dn { color: #34d399; }
+
+    /* Notice */
+    .notice {
+      background: #1e2538; border: 1px solid #2a3450; border-left: 3px solid #2563eb;
+      border-radius: 6px; padding: 14px 16px; font-size: 12px; color: #94a3b8; line-height: 1.7;
+      margin-top: 24px;
+    }
+
+    /* Divider */
+    .divider { border: none; border-top: 1px solid #1e2d4a; margin: 0 24px; }
+
+    /* 평형 배정 섹션 */
+    .alloc-formula {
+      background: #0d1b2a; border: 1px solid #1e3a5f; border-radius: 10px;
+      padding: 20px 24px; margin-bottom: 20px; display: flex; align-items: center;
+      gap: 16px; flex-wrap: wrap;
+    }
+    .alloc-formula .formula-block {
+      display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
+    }
+    .formula-pill {
+      background: #1e2d4a; border: 1px solid #2a4a6a; border-radius: 8px;
+      padding: 10px 16px; text-align: center;
+    }
+    .formula-pill .fp-label { font-size: 10px; color: #64748b; margin-bottom: 4px; }
+    .formula-pill .fp-val { font-size: 14px; font-weight: 700; color: #60a5fa; }
+    .formula-op { font-size: 20px; color: #475569; font-weight: 300; }
+    .formula-result {
+      background: #1a2f1a; border: 1px solid #166534; border-radius: 8px;
+      padding: 10px 16px; text-align: center;
+    }
+    .formula-result .fp-label { font-size: 10px; color: #64748b; margin-bottom: 4px; }
+    .formula-result .fp-val { font-size: 14px; font-weight: 700; color: #34d399; }
+
+    .alloc-table { width: 100%; border-collapse: collapse; margin-bottom: 20px; font-size: 13px; }
+    .alloc-table th {
+      background: #1e2538; color: #94a3b8; font-weight: 600;
+      padding: 10px 14px; text-align: left; border-bottom: 1px solid #2a3450;
+      font-size: 11px;
+    }
+    .alloc-table td {
+      padding: 11px 14px; border-bottom: 1px solid #1e2d4a; color: #cbd5e1;
+      vertical-align: middle;
+    }
+    .alloc-table tr:last-child td { border-bottom: none; }
+    .alloc-table tr:hover td { background: #1a2030; }
+    .badge {
+      display: inline-block; padding: 2px 8px; border-radius: 100px;
+      font-size: 11px; font-weight: 600;
+    }
+    .badge-green { background: #14532d40; border: 1px solid #166534; color: #4ade80; }
+    .badge-yellow { background: #78350f40; border: 1px solid #92400e; color: #fbbf24; }
+    .badge-red { background: #7f1d1d40; border: 1px solid #991b1b; color: #f87171; }
+    .badge-blue { background: #1e3a5f40; border: 1px solid #1e40af; color: #93c5fd; }
+
+    /* Accordion / 폴딩 */
+    .accordion {
+      border: 1px solid #1e2d4a; border-radius: 10px; overflow: hidden;
+      margin-bottom: 16px;
+    }
+    .accordion-header {
+      width: 100%; background: #161b2e; border: none; cursor: pointer;
+      padding: 16px 20px; display: flex; justify-content: space-between; align-items: center;
+      color: #e2e8f0; font-size: 14px; font-weight: 600; font-family: inherit;
+      transition: background 0.2s;
+    }
+    .accordion-header:hover { background: #1a2030; }
+    .accordion-header .acc-icon {
+      width: 20px; height: 20px; border-radius: 50%;
+      background: #1e2d4a; display: flex; align-items: center; justify-content: center;
+      font-size: 12px; color: #60a5fa; flex-shrink: 0;
+      transition: transform 0.25s;
+    }
+    .accordion-header.open .acc-icon { transform: rotate(180deg); }
+    .accordion-body {
+      max-height: 0; overflow: hidden;
+      transition: max-height 0.35s ease;
+      background: #0f1421;
+    }
+    .accordion-body.open { max-height: 2000px; }
+    .accordion-inner { padding: 20px; }
+
+    .law-table { width: 100%; border-collapse: collapse; font-size: 12px; margin-bottom: 16px; }
+    .law-table th {
+      background: #1e2538; color: #94a3b8; padding: 8px 12px;
+      text-align: left; border-bottom: 1px solid #2a3450; font-size: 11px;
+    }
+    .law-table td { padding: 9px 12px; border-bottom: 1px solid #1a2030; color: #94a3b8; }
+    .law-table td:first-child { color: #60a5fa; font-weight: 600; white-space: nowrap; }
+    .law-table tr:last-child td { border-bottom: none; }
+
+    .diff-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 16px; }
+    .diff-box { background: #161b2e; border: 1px solid #1e2d4a; border-radius: 8px; padding: 14px 16px; }
+    .diff-box h4 { font-size: 12px; font-weight: 700; margin-bottom: 10px; }
+    .diff-box ul { list-style: none; }
+    .diff-box ul li { font-size: 12px; color: #94a3b8; line-height: 2; }
+    .diff-box ul li::before { content: '• '; color: #475569; }
+    @media(max-width:600px){ .diff-grid { grid-template-columns: 1fr; } }
+
+    /* 공시별 가격영향 섹션 */
+    .event-flow {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+      gap: 0;
+      margin-bottom: 24px;
+      position: relative;
+    }
+    .event-flow::before {
+      content: '';
+      position: absolute;
+      top: 50px; left: 0; right: 0;
+      height: 2px;
+      background: linear-gradient(90deg, #1e3a5f 0%, #7c3aed 40%, #dc2626 70%, #059669 100%);
+      z-index: 0;
+    }
+    .ef-card {
+      background: #161b2e;
+      border: 1px solid #1e2d4a;
+      border-radius: 10px;
+      padding: 14px 12px;
+      text-align: center;
+      position: relative;
+      z-index: 1;
+      margin: 0 4px;
+      transition: border-color 0.2s, transform 0.2s;
+      cursor: default;
+    }
+    .ef-card:hover { border-color: #3b82f6; transform: translateY(-3px); }
+    .ef-date { font-size: 10px; font-weight: 700; margin-bottom: 6px; }
+    .ef-title { font-size: 11px; font-weight: 600; color: #e2e8f0; margin-bottom: 6px; line-height: 1.4; }
+    .ef-impact {
+      font-size: 18px; font-weight: 700; margin-bottom: 4px;
+    }
+    .ef-reason { font-size: 10px; color: #64748b; line-height: 1.5; }
+    .impact-up2   { color: #ef4444; }
+    .impact-up1   { color: #f97316; }
+    .impact-flat  { color: #94a3b8; }
+    .impact-dn1   { color: #34d399; }
+    .impact-wait  { color: #60a5fa; }
+
+    .impact-bar-wrap { margin: 16px 0 24px; }
+    .impact-bar-label { font-size: 11px; color: #64748b; margin-bottom: 8px; }
+    .impact-bar {
+      display: flex; height: 8px; border-radius: 4px; overflow: hidden; gap: 2px;
+    }
+    .impact-seg { flex: 1; border-radius: 2px; }
+
+    .data-status {
+      background: #0d1b2a; border: 1px solid #1e3a5f; border-left: 3px solid #3b82f6;
+      border-radius: 8px; padding: 14px 18px; display: flex; align-items: center;
+      gap: 14px; margin-bottom: 24px; flex-wrap: wrap;
+    }
+    .data-status .ds-icon { font-size: 20px; flex-shrink: 0; }
+    .data-status .ds-text { font-size: 12px; color: #94a3b8; line-height: 1.7; flex: 1; }
+    .data-status .ds-badge {
+      background: #1e3a5f; border: 1px solid #2563eb;
+      color: #60a5fa; font-size: 11px; padding: 4px 10px;
+      border-radius: 100px; white-space: nowrap; flex-shrink: 0;
+    }
+    .pulse { animation: pulse 1.5s ease-in-out infinite; }
+    @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.4} }
+
+    .impact-detail-grid {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 12px; margin-top: 16px;
+    }
+    /* 정비예정구역 이전 단계 */
+    .pre-chart-badge {
+      display: inline-block; background: #1e2538; border: 1px solid #374151;
+      color: #6b7280; font-size: 9px; padding: 1px 6px; border-radius: 3px;
+      margin-top: 3px; letter-spacing: 0.03em;
+    }
+    .ef-card.pre-data {
+      opacity: 0.7; border-style: dashed; border-color: #374151;
+    }
+    .ef-card.pre-data:hover { opacity: 1; }
+
+    .pre-section {
+      background: #0d1421; border: 1px solid #1e2d4a; border-radius: 10px;
+      padding: 20px 24px; margin-bottom: 24px;
+    }
+    .pre-section h3 { font-size: 13px; font-weight: 700; color: #e2e8f0; margin-bottom: 16px; }
+    .pre-steps { display: flex; flex-direction: column; gap: 0; }
+    .pre-step {
+      display: grid; grid-template-columns: 140px 1fr;
+      border-bottom: 1px solid #1a2030; padding: 10px 0;
+    }
+    .pre-step:last-child { border-bottom: none; }
+    .ps-time { font-size: 11px; font-weight: 700; padding-right: 16px; padding-top: 2px; }
+    .ps-body { font-size: 12px; color: #94a3b8; line-height: 1.8; }
+    .ps-body strong { color: #e2e8f0; }
+    .ps-tag {
+      display: inline-block; font-size: 10px; padding: 1px 7px;
+      border-radius: 100px; margin-left: 6px; vertical-align: middle;
+    }
+    .tag-unknown { background:#1e2538; border:1px solid #374151; color:#6b7280; }
+    .tag-approx  { background:#1c2a1c; border:1px solid #166534; color:#4ade80; }
+    .tag-chart   { background:#1e3a5f; border:1px solid #1e40af; color:#60a5fa; }
+
+    .impact-detail-card {
+      background: #161b2e; border: 1px solid #1e2d4a; border-radius: 8px;
+      padding: 14px 16px;
+    }
+    .idc-header {
+      display: flex; justify-content: space-between; align-items: flex-start;
+      margin-bottom: 10px;
+    }
+    .idc-title { font-size: 12px; font-weight: 700; color: #e2e8f0; }
+    .idc-phase {
+      font-size: 10px; padding: 2px 8px; border-radius: 100px;
+      background: #1e2538; color: #64748b;
+    }
+    .idc-rows { font-size: 11px; color: #94a3b8; }
+    .idc-row { display: flex; justify-content: space-between; padding: 5px 0;
+      border-bottom: 1px solid #1a2030; }
+    .idc-row:last-child { border-bottom: none; }
+    .idc-key { color: #64748b; }
+    .idc-val { font-weight: 600; }
+  </style>
+</head>
+<body>
+
+<!-- Hero -->
+<div class="hero">
+  <div class="tag">%%HERO_LOCATION_TAG%%</div>
+  <h1>%%APT_NAME%%<br><span style="color:#60a5fa">%%ZONE_FULL_LABEL%%</span>과 인근 주택 가격 추이</h1>
+  <div class="subtitle">%%UMD_NM%% 일대 연립다세대·단독다가구 거래 데이터 기반 분석 (%%DATA_RANGE%%)</div>
+  <div class="meta">
+    <div class="meta-item"><div class="val">%%META_TOTAL_UNITS%%</div><div class="lab">%%META_APT_NAME_LAB%%</div></div>
+    <div class="meta-item"><div class="val">%%META_SCALE%%</div><div class="lab">단지 규모</div></div>
+    <div class="meta-item"><div class="val">%%META_MOVE_IN%%</div><div class="lab">입주 시작</div></div>
+    <div class="meta-item"><div class="val">%%META_BUILDER%%</div><div class="lab">시공사</div></div>
+  </div>
+</div>
+
+<!-- Section 0: 정비예정구역 이전 단계 -->
+<section>
+  <h2>정비예정구역 지정 이전 단계 — %%ZONE_NAME%%</h2>
+  <p class="section-note">공식 절차 시작 전 주민 자발적 단계. 이 구간은 실거래 API 데이터가 존재하지 않아 차트에 표시되지 않습니다.</p>
+
+  <!-- 구역 전용 (바로 표시) -->
+  <div class="pre-section">
+    <h3>%%ZONE_NAME%% 사전 단계 추정 타임라인</h3>
+    <div class="pre-steps">
+%%PRE_STEPS_HTML%%
+    </div>
+  </div>
+
+  <!-- 공통 원칙 폴딩 -->
+  <div class="accordion">
+    <button class="accordion-header" onclick="toggleAcc(this)">
+      <span>📋 정비예정구역 이전 절차 — 일반 원칙 (모든 재건축·재개발 공통)</span>
+      <span class="acc-icon">▼</span>
+    </button>
+    <div class="accordion-body">
+      <div class="accordion-inner">
+        <p style="font-size:12px; color:#64748b; margin-bottom:16px;">
+          아래는 도시정비법 기반 공식 절차 이전의 일반적인 단계입니다. 개별 사업마다 순서·기간이 다릅니다.
+        </p>
+        <table class="law-table">
+          <thead><tr><th>단계</th><th>주요 행위</th><th>주체</th><th>시세 영향</th><th>특이사항</th></tr></thead>
+          <tbody>
+            <tr>
+              <td>주민 인식 형성</td>
+              <td>노후도 심화 인식, 자발적 모임</td>
+              <td>주민</td>
+              <td style="color:#94a3b8;">없음 (소문 단계)</td>
+              <td>공식 기록 없음, 호가만 반응</td>
+            </tr>
+            <tr>
+              <td>타당성 사전 검토</td>
+              <td>용적률·사업성 자체 추산, 전문가 상담</td>
+              <td>주민·컨설팅사</td>
+              <td style="color:#94a3b8;">없음~소폭</td>
+              <td>비공개, 실거래 미반영</td>
+            </tr>
+            <tr>
+              <td>기본계획 반영 요청</td>
+              <td>서울시 10년 기본계획에 구역 포함 건의</td>
+              <td>주민·구청</td>
+              <td style="color:#f97316;">↑ 소폭</td>
+              <td>공람 공고 시작 전</td>
+            </tr>
+            <tr>
+              <td>정비기본계획 공람</td>
+              <td>서울시 공람 공고 (30일 이상)</td>
+              <td>서울시</td>
+              <td style="color:#f97316;">↑ 본격</td>
+              <td>도시정비법 제5조</td>
+            </tr>
+            <tr>
+              <td>안전진단 신청·실시</td>
+              <td>D·E등급 = 재건축 가능 (재건축만 해당)</td>
+              <td>주민·구청</td>
+              <td style="color:#ef4444;">↑↑ 통과 시 급등</td>
+              <td>재개발은 안전진단 불필요</td>
+            </tr>
+            <tr>
+              <td>정비계획 입안 공고</td>
+              <td>구청장이 정비계획 입안, 주민 공람</td>
+              <td>구청장</td>
+              <td style="color:#f97316;">↑ 완만</td>
+              <td>도시정비법 제15조</td>
+            </tr>
+          </tbody>
+        </table>
+        <div style="background:#161b2e; border:1px solid #1e2d4a; border-radius:8px; padding:14px 16px; font-size:12px; color:#94a3b8; line-height:1.9; margin-top:8px;">
+          <strong style="color:#e2e8f0;">재건축 vs 재개발 차이점</strong><br>
+          • <strong style="color:#e2e8f0;">재건축</strong>: 아파트·연립 등 공동주택 → 안전진단(D·E등급) 필수, 토지·건물 소유자 동의<br>
+          • <strong style="color:#e2e8f0;">재개발</strong>: 단독·다가구 밀집지역 → 안전진단 불필요, 노후도(2/3 이상 20년 초과) 기준
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<hr class="divider">
+
+<!-- Section 1: 재건축 타임라인 -->
+<section>
+  <h2>%%ZONE_NAME%% 재건축 타임라인</h2>
+  <p class="section-note">주민 동의 → 정비구역 지정 → 조합설립 → 사업시행 → 관리처분 → 착공 → 입주</p>
+  <div class="timeline-wrap">
+    <div class="timeline">
+%%TIMELINE_ITEMS_HTML%%
+    </div>
+  </div>
+
+  <div class="notice">
+    <strong style="color:#93c5fd;">재건축 진행 과정 안내</strong><br>
+    재건축은 ① 정비예정구역 지정 → ② 정비구역 지정 → ③ 조합설립 인가 → ④ 사업시행 인가 → ⑤ 관리처분계획 인가 → ⑥ 이주·철거 → ⑦ 착공 → ⑧ 준공·입주의 순서로 진행됩니다.
+    %%TIMELINE_NOTICE_BODY%%
+  </div>
+</section>
+
+<hr class="divider">
+
+<!-- Section 2: 공시별 가격 영향 -->
+<section>
+  <h2>공시·인가 단계별 시세 영향 — %%ZONE_NAME%% 기준</h2>
+  <p class="section-note">재건축은 각 공시 단계마다 시세에 다른 방향·크기의 충격을 줍니다. %%ZONE_NAME%% 연립다세대 기준으로 추정한 영향입니다.</p>
+
+  <!-- 데이터 수집 상태 배너 -->
+  <div class="data-status" style="border-left-color:#10b981;">
+    <div class="ds-icon">✅</div>
+    <div class="ds-text">
+      <strong style="color:#34d399;">실거래 데이터 수집 완료</strong><br>
+      %%UMD_NM%% 연립다세대·단독다가구 전 기간 데이터가 반영됐습니다.
+      아래 차트에서 주요 공시 시점별 실제 가격·거래량 변화를 확인할 수 있습니다.
+    </div>
+    <div class="ds-badge" style="border-color:#10b981; color:#34d399; background:#0d2d1a;">수집 완료 ✓</div>
+  </div>
+
+  <!-- 단계별 영향 흐름도 -->
+  <div class="event-flow">
+%%EVENT_FLOW_HTML%%
+  </div>
+
+  <!-- 단계별 상세 카드 (구역 전용) -->
+  <div class="impact-detail-grid">
+%%IMPACT_DETAILS_HTML%%
+  </div>
+
+  <!-- 공통 원칙 폴딩 -->
+  <div class="accordion">
+    <button class="accordion-header" onclick="toggleAcc(this)">
+      <span>📋 공시별 시세 영향 — 재건축 일반 원칙 (단지 공통)</span>
+      <span class="acc-icon">▼</span>
+    </button>
+    <div class="accordion-body">
+      <div class="accordion-inner">
+
+        <p style="font-size:12px; color:#64748b; margin-bottom:16px;">
+          아래는 서울 재건축 사례를 종합한 일반적인 패턴입니다. 개별 단지의 사업성, 입지, 시장 상황에 따라 달라질 수 있습니다.
+        </p>
+
+        <table class="law-table">
+          <thead>
+            <tr>
+              <th>단계</th>
+              <th>주요 공시</th>
+              <th>시세 영향</th>
+              <th>매수 타이밍 특성</th>
+              <th>주의 리스크</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>사전 준비</td>
+              <td>정비예정구역 공람 공고</td>
+              <td style="color:#f97316;">↑ 소폭</td>
+              <td>소문 단계, 변동 위험 큼</td>
+              <td>구역 해제 가능성</td>
+            </tr>
+            <tr>
+              <td>구역 확정</td>
+              <td>정비구역 지정·고시</td>
+              <td style="color:#ef4444;">↑↑ 급등</td>
+              <td>확정 직후 매수 효과적</td>
+              <td>이미 호가 선반영</td>
+            </tr>
+            <tr>
+              <td>조직 구성</td>
+              <td>추진위원회 구성 승인</td>
+              <td style="color:#94a3b8;">→ 횡보</td>
+              <td>장기 보유 시작 구간</td>
+              <td>조합설립 동의율 미달 위험</td>
+            </tr>
+            <tr>
+              <td>조합 확정</td>
+              <td>조합설립 인가 공고</td>
+              <td style="color:#ef4444;">↑↑ 급등</td>
+              <td>입주권 거래 공식화</td>
+              <td>투기과열지구 전매 제한</td>
+            </tr>
+            <tr>
+              <td>인허가</td>
+              <td>사업시행 인가 공고</td>
+              <td style="color:#f97316;">↑ 완만</td>
+              <td>선반영 이후 추가 상승</td>
+              <td>건축심의 지연 리스크</td>
+            </tr>
+            <tr>
+              <td>최종 확정</td>
+              <td>관리처분 인가 공고</td>
+              <td style="color:#60a5fa;">⏸ 거래 중단</td>
+              <td>마지막 매수 기회</td>
+              <td>이주 거부 시 사업 지연</td>
+            </tr>
+            <tr>
+              <td>착공</td>
+              <td>착공 신고·공사 개시</td>
+              <td style="color:#34d399;">↓ 인근 약세</td>
+              <td>공사 기간 중 저가 구입 기회</td>
+              <td>공사 지연, 공사비 급등</td>
+            </tr>
+            <tr>
+              <td>분양</td>
+              <td>일반분양 공고</td>
+              <td style="color:#f97316;">↑ 기대감</td>
+              <td>분양가 확정 = 시세 기준점</td>
+              <td>분양가상한제 시 수익 제한</td>
+            </tr>
+            <tr>
+              <td>완성</td>
+              <td>준공 인가·입주 개시</td>
+              <td style="color:#ef4444;">↑↑ 주변 동반 상승</td>
+              <td>신축 단지 인근 구축 매수</td>
+              <td>입주 물량 증가로 단기 조정</td>
+            </tr>
+          </tbody>
+        </table>
+
+        <div style="background:#161b2e; border:1px solid #1e2d4a; border-radius:8px; padding:16px; margin-top:8px;">
+          <p style="font-size:12px; font-weight:600; color:#e2e8f0; margin-bottom:10px;">가격 영향의 일반 패턴 (강남권 기준)</p>
+          <div style="font-size:12px; color:#94a3b8; line-height:2;">
+            • <strong style="color:#e2e8f0;">정비구역 지정 ~ 조합설립</strong>: 누적 +30~60% 상승 (사업 기대감 피크)<br>
+            • <strong style="color:#e2e8f0;">조합설립 ~ 관리처분</strong>: +10~20% 추가 상승 (실수요 진입)<br>
+            • <strong style="color:#e2e8f0;">관리처분 ~ 착공</strong>: 거래 소멸, 호가만 존재 (거래가 ≠ 시세)<br>
+            • <strong style="color:#e2e8f0;">착공 ~ 준공</strong>: 인근 구축 -5~15% 약세 (공사 불편)<br>
+            • <strong style="color:#e2e8f0;">입주 후 1~2년</strong>: 주변 +10~25% 신축 프리미엄 파급
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+</section>
+
+<hr class="divider">
+
+<!-- Section 3: 연립다세대 가격 추이 -->
+<section>
+  <h2>연립다세대 평균 거래가 추이 (%%CHART_AREA_LABEL%%)</h2>
+  <p class="section-note">전용면적 기준으로 원룸(~33㎡), 투룸(33~60㎡), 쓰리룸(60~85㎡), 대형(85㎡+)으로 구분 / 분기별 평균 (거래 2건 이상만 표시)</p>
+
+  <div class="legend-row">
+    <div class="legend-pill"><div class="dot" style="background:#3b82f6;"></div> 원룸 (~33㎡)</div>
+    <div class="legend-pill"><div class="dot" style="background:#10b981;"></div> 투룸 (33~60㎡)</div>
+    <div class="legend-pill"><div class="dot" style="background:#f59e0b;"></div> 쓰리룸 (60~85㎡)</div>
+    <div class="legend-pill"><div class="dot" style="background:#8b5cf6;"></div> 대형 (85㎡+)</div>
+  </div>
+
+  <div class="chart-card">
+    <div class="chart-title">분기별 평균 거래가 (만원)</div>
+    <div class="chart-sub">세로 점선: 각 공시 시점</div>
+    <div class="chart-wrap"><canvas id="villaPrice"></canvas></div>
+    <div class="event-legend">
+%%EVENT_LEGEND_HTML%%
+    </div>
+  </div>
+
+  <div class="chart-card">
+    <div class="chart-title">분기별 거래량 (건)</div>
+    <div class="chart-sub">%%UMD_NM%% 연립다세대 전체 거래량 추이</div>
+    <div class="chart-wrap"><canvas id="villaVol"></canvas></div>
+  </div>
+
+  <!-- 주요 수치 -->
+  <div class="stats-grid">
+%%VILLA_STATS_HTML%%
+  </div>
+
+  <div class="notice" style="margin-top:16px;">
+    <strong style="color:#93c5fd;">데이터 해석 주의사항</strong><br>
+    %%VILLA_NOTICE%%
+  </div>
+</section>
+
+<hr class="divider">
+
+<!-- Section 3b: 단독다가구 -->
+<section>
+  <h2>단독·다가구 평균 거래가 추이 (%%CHART_AREA_LABEL%%)</h2>
+  <p class="section-note">단독다가구는 연면적이 넓고 가격대가 높아 별도 차트로 표시 / 연도별 평균</p>
+
+  <div class="chart-card">
+    <div class="chart-title">연도별 평균 거래가 (만원)</div>
+    <div class="chart-sub">%%UMD_NM%% 단독·다가구 연평균 거래가</div>
+    <div class="chart-wrap"><canvas id="housePrice"></canvas></div>
+  </div>
+
+  <div class="stats-grid">
+%%HOUSE_STATS_HTML%%
+  </div>
+</section>
+
+<hr class="divider">
+
+<!-- Section 4: 재건축 투자 관점 요약 -->
+<section>
+  <h2>재건축 투자 관점 요약</h2>
+  <p class="section-note">%%ZONE_NAME%% 재건축 참여자들의 일반적인 권리 관계 및 가격 영향 요인</p>
+
+  <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(300px,1fr)); gap:16px;">
+%%INVESTMENT_CARDS_HTML%%
+  </div>
+
+  <div class="notice" style="margin-top:24px;">
+    <strong style="color:#93c5fd;">데이터 출처</strong><br>
+    %%DATA_SOURCE_NOTICE%%
+  </div>
+</section>
+
+<hr class="divider">
+
+<!-- Section 5: 조합원 평형 배정 -->
+<section>
+  <h2>조합원 평형 배정 — %%ALLOC_ZONE_NAME%% 기준</h2>
+  <p class="section-note">권리가액의 핵심은 전용면적이 아닌 <strong style="color:#f87171;">대지지분</strong>입니다 — 노후 재건축에서 건물 감정가는 거의 0에 수렴</p>
+
+  <!-- 대지지분 핵심 설명 -->
+  <div style="background:#1c1a0f; border:1px solid #78350f; border-left:3px solid #f59e0b; border-radius:8px; padding:14px 18px; margin-bottom:20px; font-size:12px; color:#fbbf24; line-height:1.9;">
+    <strong>⚠️ 수정: 전용면적이 아닌 대지지분이 감정가의 핵심입니다</strong><br>
+    <span style="color:#94a3b8;">
+    재건축 대상 노후 건물은 건물 자체 감정가가 거의 0에 수렴합니다.<br>
+    따라서 <strong style="color:#fbbf24;">감정평가액 ≈ 대지지분(㎡) × 공시지가(원/㎡)</strong> 로 결정됩니다.<br>
+    전용면적이 같아도 대지지분이 다르면 권리가액이 달라지며, 반대로 전용 33㎡라도 대지지분이 크면 84㎡를 받을 수도 있습니다.
+    </span>
+  </div>
+
+  <!-- 권리가액 공식 -->
+  <div class="alloc-formula">
+    <div class="formula-block">
+      <div class="formula-pill">
+        <div class="fp-label">토지 감정평가액 (핵심)</div>
+        <div class="fp-val">대지지분(㎡) × 공시지가</div>
+      </div>
+      <div class="formula-op">+</div>
+      <div class="formula-pill">
+        <div class="fp-label">건물 감정평가액</div>
+        <div class="fp-val">≈ 0 (노후 재건축)</div>
+      </div>
+      <div class="formula-op">×</div>
+      <div class="formula-pill">
+        <div class="fp-label">비례율 (%%ALLOC_ZONE_NAME%% 추정)</div>
+        <div class="fp-val">약 100~120%</div>
+      </div>
+      <div class="formula-op">=</div>
+      <div class="formula-result">
+        <div class="fp-label">권리가액</div>
+        <div class="fp-val">선택 가능 평형 기준</div>
+      </div>
+    </div>
+    <div style="font-size:11px; color:#475569; line-height:1.8;">
+      권리가액 ≥ 분양가 → 현금 수령 가능<br>
+      권리가액 &lt; 분양가 → 차액 추가분담금 납부
+    </div>
+  </div>
+
+  <!-- 대지지분 기준 시나리오 -->
+  <div class="chart-card">
+    <div class="chart-title">대지지분 기준 예상 권리가액 및 배정 평형 시나리오</div>
+    <div class="chart-sub">
+      <strong style="color:#fbbf24;">전용면적은 참고용 — 실제 권리가액은 대지지분으로 결정됨</strong>
+    </div>
+    <div style="overflow-x:auto;">
+      <table class="alloc-table">
+        <thead>
+          <tr>
+            <th>종전 보유 유형</th>
+            <th>대지지분(추정)<br><span style="font-weight:400; color:#6b7280;">← 핵심 지표</span></th>
+            <th>추정 감정평가액<br><span style="font-weight:400;">(대지지분 × 공시지가)</span></th>
+            <th>추정 권리가액<br><span style="font-weight:400;">(비례율 105% 가정)</span></th>
+            <th>배정 가능 평형</th>
+          </tr>
+        </thead>
+        <tbody>
+%%ALLOC_TABLE_ROWS%%
+        </tbody>
+      </table>
+    </div>
+    <div class="notice" style="margin-top:0;">
+      <strong style="color:#fbbf24;">대지지분 확인 방법:</strong> 등기부등본의 '대지권 비율'란, 또는 건축물대장의 '대지면적'에서 전유부분 면적 비율로 계산.
+      연립다세대는 세대별 대지지분이 다를 수 있어 같은 동·같은 층이라도 위치에 따라 권리가액이 다릅니다.
+    </div>
+  </div>
+
+  <!-- 공급 평형 -->
+  <div class="stats-grid" style="margin-bottom:24px;">
+%%SUPPLY_STATS_HTML%%
+  </div>
+
+  <!-- 공통 법률 폴딩 -->
+  <div class="accordion">
+    <button class="accordion-header" onclick="toggleAcc(this)">
+      <span>📜 공통 법률 원칙 — 도시정비법 기반 재건축 평형 배정 규정</span>
+      <span class="acc-icon">▼</span>
+    </button>
+    <div class="accordion-body">
+      <div class="accordion-inner">
+
+        <p style="font-size:12px; color:#64748b; margin-bottom:16px;">
+          아래 내용은 전국 모든 재건축·재개발 사업에 공통으로 적용되는 도시 및 주거환경정비법 기반 규정입니다.
+          개별 조합의 정관·관리처분계획에 따라 세부 기준은 달라질 수 있습니다.
+        </p>
+
+        <p style="font-size:13px; font-weight:600; color:#e2e8f0; margin-bottom:10px;">법으로 고정된 사항 (전국 공통)</p>
+        <table class="law-table">
+          <thead>
+            <tr><th>법령 조항</th><th>내용</th><th>의미</th></tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>도시정비법 제76조</td>
+              <td>1조합원 1주택 원칙</td>
+              <td>여러 채를 보유해도 1세대만 분양 신청 가능</td>
+            </tr>
+            <tr>
+              <td>도시정비법 제74조</td>
+              <td>감정평가 기반 권리가액 산정</td>
+              <td>종전 자산은 반드시 공인 감정평가로 결정</td>
+            </tr>
+            <tr>
+              <td>도시정비법 제73조</td>
+              <td>분양신청 의무 / 미신청 현금청산</td>
+              <td>분양신청 기간 내 미신청 시 강제 현금청산</td>
+            </tr>
+            <tr>
+              <td>도시정비법 제77조</td>
+              <td>분양 면적 하한 기준</td>
+              <td>지자체 조례로 최소 공급 면적 결정</td>
+            </tr>
+            <tr>
+              <td>투기과열지구 규정</td>
+              <td>2년 이상 거주 요건 / 전매 제한</td>
+              <td>서울 전역 해당 — 단기 시세 차익 목적 제한</td>
+            </tr>
+          </tbody>
+        </table>
+
+        <p style="font-size:13px; font-weight:600; color:#e2e8f0; margin:16px 0 10px;">비례율 및 대지지분의 역할</p>
+        <div style="background:#161b2e; border:1px solid #1e2d4a; border-radius:8px; padding:16px; font-size:12px; color:#94a3b8; line-height:1.9; margin-bottom:16px;">
+          <strong style="color:#e2e8f0;">비례율</strong> = (개발 후 총 분양수입 − 총 사업비) ÷ 종전 자산 총 감정가 × 100<br>
+          <span style="color:#475569;">예) 비례율 110% → 종전 감정가 5억 보유자의 권리가액 = 5억 × 110% = 5.5억</span><br><br>
+          • 비례율 &gt; 100%: 사업성 좋음 (조합원 유리)<br>
+          • 비례율 &lt; 100%: 사업성 나쁨 (조합원 손해 — 이주 안 하려는 경향)<br>
+          • 서울 강남권 재건축은 대부분 100~130% 수준<br><br>
+          <strong style="color:#fbbf24;">⚠️ 감정평가의 핵심 = 대지지분 (전용면적 아님)</strong><br>
+          노후 재건축에서 건물 감정가는 거의 0 → <strong style="color:#e2e8f0;">권리가액 ≈ 대지지분(㎡) × 공시지가 × 비례율</strong><br>
+          전용면적이 아닌 <strong style="color:#e2e8f0;">등기부등본의 대지권 비율</strong>로 실질 가치를 판단해야 합니다.
+        </div>
+
+        <p style="font-size:13px; font-weight:600; color:#e2e8f0; margin-bottom:10px;">프로젝트별로 달라지는 사항</p>
+        <div class="diff-grid">
+          <div class="diff-box">
+            <h4 style="color:#60a5fa;">조합 자율 결정 (단지마다 다름)</h4>
+            <ul>
+              <li>선택 가능 평형 범위 (종전 대비 ±1단계 제한 or 자유선택)</li>
+              <li>평형 배정 우선순위 (지분 크기 순 vs 추첨)</li>
+              <li>과소지분 처리 기준 (현금청산 최소 면적 기준)</li>
+              <li>비례율 수준 (사업성에 따라 70~130%+)</li>
+              <li>추가분담금 납부 시기 및 방식</li>
+            </ul>
+          </div>
+          <div class="diff-box">
+            <h4 style="color:#34d399;">공통 원칙 (변경 불가)</h4>
+            <ul>
+              <li>감정평가 의무 (공인감정평가법인 2곳 평균)</li>
+              <li>1세대 1주택 분양 원칙</li>
+              <li>분양신청 기간 미신청 → 현금청산</li>
+              <li>관리처분인가 이후 전입 세입자 보호 의무</li>
+              <li>분양가상한제 적용 여부 (투기과열지구)</li>
+            </ul>
+          </div>
+        </div>
+
+        <div style="background:#1e2538; border-left:3px solid #475569; border-radius:4px; padding:12px 16px; font-size:12px; color:#64748b; line-height:1.8; margin-top:16px;">
+          <strong style="color:#94a3b8;">실제 평형 배정 확인 방법:</strong>
+          관리처분계획서는 서울시 정비사업 정보몽땅(cleanup.seoul.go.kr)에서 해당 구역 검색 후 열람 신청하거나,
+          조합 사무실 방문으로 확인할 수 있습니다. 조합원 개인별 권리가액 명세서는 관리처분인가 후 각 조합원에게 개별 통지됩니다.
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+</section>
+
+<div style="text-align:center; padding:24px; color:#334155; font-size:11px;">
+  %%FOOTER_TEXT%%
+</div>
+
+<!-- Accordion toggle -->
+<script>
+function toggleAcc(btn) {
+  btn.classList.toggle('open');
+  const body = btn.nextElementSibling;
+  body.classList.toggle('open');
+}
+</script>
+
+<!-- Chart Scripts -->
+<script>
+// ── 데이터 ────────────────────────────────────────────────────────────────────
+%%CHART_DATA_JS%%
+
+// ── Chart.js defaults ────────────────────────────────────────────────────────
+Chart.defaults.color = '#64748b';
+Chart.defaults.font.family = "'Apple SD Gothic Neo','Noto Sans KR',sans-serif";
+Chart.defaults.font.size = 11;
+
+// 수직 이벤트선 플러그인
+const eventLinePlugin = {
+  id: 'eventLines',
+  afterDraw(chart) {
+    const { ctx, chartArea: { top, bottom }, scales: { x } } = chart;
+    const events = chart.config.options.eventLines || [];
+    events.forEach(ev => {
+      if (ev.idx == null || isNaN(ev.idx)) return;
+      const xPos = x.getPixelForValue(ev.idx);
+      ctx.save();
+      ctx.beginPath();
+      ctx.strokeStyle = ev.color;
+      ctx.lineWidth = 1.5;
+      ctx.setLineDash([4, 4]);
+      ctx.moveTo(xPos, top);
+      ctx.lineTo(xPos, bottom);
+      ctx.stroke();
+
+      ctx.fillStyle = ev.color;
+      ctx.font = 'bold 10px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(ev.label, xPos, top + 10);
+      ctx.restore();
+    });
+  }
+};
+Chart.register(eventLinePlugin);
+
+// ── 연립다세대 가격 ──────────────────────────────────────────────────────────
+const ctxPrice = document.getElementById('villaPrice');
+new Chart(ctxPrice, {
+  type: 'line',
+  data: {
+    labels: QUARTERS,
+    datasets: [
+      { label: '원룸 (~33㎡)',    data: VILLA_원룸,   borderColor: '#3b82f6', backgroundColor: 'transparent', borderWidth: 2, pointRadius: 3, pointHoverRadius: 5, tension: 0.3, spanGaps: true },
+      { label: '투룸 (33~60㎡)', data: VILLA_투룸,   borderColor: '#10b981', backgroundColor: 'transparent', borderWidth: 2, pointRadius: 3, pointHoverRadius: 5, tension: 0.3, spanGaps: true },
+      { label: '쓰리룸 (60~85㎡)', data: VILLA_쓰리룸, borderColor: '#f59e0b', backgroundColor: 'transparent', borderWidth: 2, pointRadius: 3, pointHoverRadius: 5, tension: 0.3, spanGaps: true },
+      { label: '대형 (85㎡+)',   data: VILLA_대형,   borderColor: '#8b5cf6', backgroundColor: 'transparent', borderWidth: 1.5, pointRadius: 3, pointHoverRadius: 5, borderDash: [6,3], tension: 0.3, spanGaps: true },
+    ]
+  },
+  options: {
+    responsive: true,
+    maintainAspectRatio: false,
+    interaction: { intersect: false, mode: 'index' },
+    eventLines: [
+      { idx: IDX_예정구역, color: '#64748b', label: '예정구역' },
+      { idx: IDX_정비구역, color: '#3b82f6', label: '정비구역' },
+      { idx: IDX_조합설립, color: '#a78bfa', label: '조합설립' },
+      { idx: IDX_사업시행, color: '#fb7185', label: '사업시행' },
+      { idx: IDX_관리처분, color: '#fbbf24', label: '관리처분' },
+      { idx: IDX_착공,    color: '#f59e0b', label: '착공' },
+      { idx: IDX_입주,    color: '#10b981', label: '입주' },
+    ],
+    plugins: {
+      legend: { display: true, labels: { color: '#94a3b8', boxWidth: 12, padding: 16 } },
+      tooltip: {
+        backgroundColor: '#1e2538', borderColor: '#2a3450', borderWidth: 1,
+        callbacks: {
+          label(ctx) {
+            if (ctx.raw === null) return ctx.dataset.label + ': 거래 없음';
+            return ctx.dataset.label + ': ' + ctx.raw.toLocaleString() + '만원';
+          }
+        }
+      }
+    },
+    scales: {
+      x: { grid: { color: '#1e2d4a' }, ticks: { maxTicksLimit: 10, callback(val, i) { return QUARTERS[i]; } } },
+      y: { grid: { color: '#1e2d4a' }, ticks: { callback(v) { return (v/10000).toFixed(1) + '억'; } } }
+    }
+  }
+});
+
+// ── 거래량 ──────────────────────────────────────────────────────────────────
+const ctxVol = document.getElementById('villaVol');
+new Chart(ctxVol, {
+  type: 'bar',
+  data: {
+    labels: QUARTERS,
+    datasets: [{
+      label: '거래량(건)',
+      data: VILLA_VOL,
+      backgroundColor: QUARTERS.map((q, i) => {
+        if (i < IDX_정비구역) return '#47556930';
+        if (i < IDX_조합설립) return '#3b82f630';
+        if (i < IDX_관리처분) return '#a78bfa30';
+        if (i < IDX_착공)    return '#fbbf2430';
+        if (i < IDX_입주)    return '#f59e0b50';
+        return '#10b98150';
+      }),
+      borderColor: QUARTERS.map((q, i) => {
+        if (i < IDX_정비구역) return '#64748b';
+        if (i < IDX_조합설립) return '#3b82f6';
+        if (i < IDX_관리처분) return '#a78bfa';
+        if (i < IDX_착공)    return '#fbbf24';
+        if (i < IDX_입주)    return '#f59e0b';
+        return '#10b981';
+      }),
+      borderWidth: 1,
+    }]
+  },
+  options: {
+    responsive: true, maintainAspectRatio: false,
+    plugins: {
+      legend: { display: false },
+      tooltip: {
+        backgroundColor: '#1e2538', borderColor: '#2a3450', borderWidth: 1,
+        callbacks: { label(ctx) { return '거래량: ' + ctx.raw + '건'; } }
+      }
+    },
+    scales: {
+      x: { grid: { color: '#1e2d4a' }, ticks: { maxTicksLimit: 10 } },
+      y: { grid: { color: '#1e2d4a' } }
+    }
+  }
+});
+
+// ── 단독다가구 ───────────────────────────────────────────────────────────────
+const ctxHouse = document.getElementById('housePrice');
+new Chart(ctxHouse, {
+  type: 'bar',
+  data: {
+    labels: HOUSE_YEARS,
+    datasets: [
+      {
+        type: 'line',
+        label: '평균 거래가(만원)',
+        data: HOUSE_AVG,
+        borderColor: '#f472b6',
+        backgroundColor: 'transparent',
+        borderWidth: 2.5,
+        pointRadius: 5,
+        pointHoverRadius: 7,
+        tension: 0.3,
+        yAxisID: 'y',
+      },
+      {
+        type: 'bar',
+        label: '거래량(건)',
+        data: HOUSE_VOL,
+        backgroundColor: '#f472b620',
+        borderColor: '#f472b6',
+        borderWidth: 1,
+        yAxisID: 'y2',
+      }
+    ]
+  },
+  options: {
+    responsive: true, maintainAspectRatio: false,
+    plugins: {
+      legend: { display: true, labels: { color: '#94a3b8', boxWidth: 12, padding: 16 } },
+      tooltip: {
+        backgroundColor: '#1e2538', borderColor: '#2a3450', borderWidth: 1,
+        callbacks: {
+          label(ctx) {
+            if (ctx.datasetIndex === 0) return '평균가: ' + (ctx.raw/10000).toFixed(2) + '억원';
+            return '거래량: ' + ctx.raw + '건';
+          }
+        }
+      }
+    },
+    scales: {
+      x: { grid: { color: '#1e2d4a' } },
+      y: { grid: { color: '#1e2d4a' }, ticks: { callback(v) { return (v/10000).toFixed(0) + '억'; } }, position: 'left' },
+      y2: { grid: { display: false }, position: 'right', ticks: { callback(v) { return v + '건'; } } }
+    }
+  }
+});
+</script>
+
+</body>
+</html>

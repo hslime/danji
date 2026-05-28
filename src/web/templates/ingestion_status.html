@@ -1,0 +1,78 @@
+{% extends "base.html" %}
+
+{% block content %}
+<section class="panel">
+  <h1>수집 상태 조회</h1>
+  <form method="get" action="/settings/ingestion-status">
+    <div class="filters">
+      <div>
+        <label for="start_yyyymm">start_yyyymm</label>
+        <input id="start_yyyymm" name="start_yyyymm" value="{{ filters.start_yyyymm }}" placeholder="202501" />
+      </div>
+      <div>
+        <label for="end_yyyymm">end_yyyymm</label>
+        <input id="end_yyyymm" name="end_yyyymm" value="{{ filters.end_yyyymm }}" placeholder="202601" />
+      </div>
+      <div>
+        <label for="status">status</label>
+        <select id="status" name="status">
+          {% for option in status_options %}
+            <option value="{{ option }}" {% if filters.status == option %}selected{% endif %}>
+              {{ option if option else '(all)' }}
+            </option>
+          {% endfor %}
+        </select>
+      </div>
+      <div>
+        <label for="status_reason">status_reason</label>
+        <input id="status_reason" name="status_reason" value="{{ filters.status_reason }}" placeholder="no_data" />
+      </div>
+      <div>
+        <label for="limit">limit</label>
+        <input id="limit" name="limit" type="number" min="1" max="5000" value="{{ filters.limit }}" />
+      </div>
+    </div>
+    <button type="submit">조회</button>
+  </form>
+</section>
+
+<section class="panel">
+  <h2>조회 결과 ({{ rows|length }}건)</h2>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>yyyymm</th>
+          <th>lawd_cd</th>
+          <th>region_name</th>
+          <th>status</th>
+          <th>status_reason</th>
+          <th>expected</th>
+          <th>raw_items</th>
+          <th>fetched</th>
+          <th>last_run_at</th>
+          <th>error_msg</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for row in rows %}
+          <tr>
+            <td>{{ row.yyyymm }}</td>
+            <td>{{ row.lawd_cd }}</td>
+            <td>{{ row.region_name }}</td>
+            <td>{{ row.status }}</td>
+            <td>{{ row.status_reason }}</td>
+            <td>{{ row.expected_total }}</td>
+            <td>{{ row.raw_items_count }}</td>
+            <td>{{ row.fetched_rows }}</td>
+            <td>{{ row.last_run_at }}</td>
+            <td>{{ row.error_msg }}</td>
+          </tr>
+        {% else %}
+          <tr><td colspan="10" class="muted">조건에 맞는 결과가 없습니다.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}

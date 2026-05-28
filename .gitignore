@@ -1,0 +1,34 @@
+# Secrets
+.env
+
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+.Python
+*.egg-info/
+dist/
+build/
+.pytest_cache/
+
+# Virtual environment
+.venv/
+
+# Database (개인 수집 데이터)
+data/*.db
+!data/apt_sample.db
+
+# Raw XML
+data/raw/
+
+# 생성된 출력물
+reports/
+
+# 임시 파일
+tmp/
+.tmp/
+.tmp_docs/
+
+# OS
+.DS_Store
+Thumbs.db

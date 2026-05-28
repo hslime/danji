@@ -1,0 +1,4 @@
+school_id,school_name,school_level,student_count,class_count,address,latitude,longitude
+sch-seoul-elem-yeoksam,역삼초등학교,초등학교,420,18,서울 강남구 역삼동,37.495500,127.033000
+sch-seoul-mid-yeoksam,역삼중학교,중학교,610,24,서울 강남구 역삼동,37.499000,127.040000
+sch-seoul-high-jamsil,잠실고등학교,고등학교,980,34,서울 송파구 잠실동,37.509200,127.086200

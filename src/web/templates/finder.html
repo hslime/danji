@@ -1,0 +1,161 @@
+{% extends "base.html" %}
+
+{% block content %}
+<section class="panel">
+  <h1>조건별 맞춤 찾기 (저평가 후보)</h1>
+  <p class="muted">주요 조건만 먼저 선택하고, 필요 시 고급 조건(연식/최소 거래건수)을 펼쳐서 사용하세요.</p>
+
+  <div class="preset-row">
+    <a href="/finder?region_type=sgg&region_code={{ default_region_code }}&percentile=10&months=12&min_transactions=2&limit=50">기본(강남·12개월)</a>
+    <a href="/finder?region_type=sgg&region_code={{ default_region_code }}&percentile=10&months=12&min_transactions=3&limit=50">보수적(거래 3건+)</a>
+    <a href="/finder?region_type=sgg&region_code={{ default_region_code }}&percentile=20&months=6&min_transactions=1&limit=80">공격적 발굴</a>
+    <a href="/finder?region_type=sgg&region_code={{ default_region_code }}&percentile=15&months=24&min_transactions=2&limit=50">장기 추세</a>
+    <a href="/finder?region_type=sgg&region_code={{ default_region_code }}">초기화</a>
+  </div>
+
+  <form method="get" action="/finder">
+    <div class="filters">
+      <div>
+        <label for="area_bucket">면적 버킷</label>
+        <select id="area_bucket" name="area_bucket">
+          <option value="">(전체)</option>
+          {% for bucket in area_bucket_options %}
+            <option value="{{ bucket.value }}" {% if filters.area_bucket == bucket.value %}selected{% endif %}>{{ bucket.label }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div>
+        <label for="region_type">지역 단위</label>
+        <select id="region_type" name="region_type">
+          <option value="sgg" {% if filters.region_type == 'sgg' %}selected{% endif %}>시군구(sgg)</option>
+          <option value="umd" {% if filters.region_type == 'umd' %}selected{% endif %}>읍면동(umd)</option>
+        </select>
+      </div>
+      <div>
+        <label for="region_code">지역 코드</label>
+        <input id="region_code" name="region_code" value="{{ filters.region_code }}" list="finder-region-codes" placeholder="11680" />
+        <datalist id="finder-region-codes">
+          {% for region in region_options %}
+            <option value="{{ region.lawd_cd }}">{{ region.region_name }}</option>
+          {% endfor %}
+        </datalist>
+      </div>
+      <div>
+        <label for="percentile">하위 퍼센타일(%)</label>
+        <input id="percentile" name="percentile" type="number" min="1" max="100" value="{{ filters.percentile }}" />
+      </div>
+      <div>
+        <label for="months">분석 최근 개월</label>
+        <input id="months" name="months" type="number" min="1" max="48" value="{{ filters.months }}" />
+      </div>
+      <div>
+        <label for="limit">표시 건수</label>
+        <input id="limit" name="limit" type="number" min="1" max="200" value="{{ filters.limit }}" />
+      </div>
+    </div>
+
+    <details class="advanced" {% if finder_advanced_open %}open{% endif %}>
+      <summary>고급 조건(연식/거래건수)</summary>
+      <div class="filters">
+        <div>
+          <label for="age_min">최소 연식(년)</label>
+          <input id="age_min" name="age_min" type="number" value="{{ filters.age_min if filters.age_min is not none else '' }}" />
+        </div>
+        <div>
+          <label for="age_max">최대 연식(년)</label>
+          <input id="age_max" name="age_max" type="number" value="{{ filters.age_max if filters.age_max is not none else '' }}" />
+        </div>
+        <div>
+          <label for="min_transactions">최소 거래건수</label>
+          <input id="min_transactions" name="min_transactions" type="number" min="1" value="{{ filters.min_transactions }}" />
+        </div>
+      </div>
+    </details>
+
+    <div class="inline-actions">
+      <button type="submit" style="width:auto; margin-top:0;">맞춤 찾기 실행</button>
+      <a class="link-reset" href="/finder?region_type=sgg&region_code={{ default_region_code }}">기본값으로 초기화</a>
+      <span class="muted">기본 지역: {{ default_region_code }}</span>
+    </div>
+  </form>
+</section>
+
+<section class="panel">
+  <h2>추천 결과 ({{ rows|length }}건)</h2>
+  <form method="get" action="/compare">
+    <div style="display:flex; justify-content:flex-end; margin-bottom:8px;">
+      <button type="submit" style="width:auto; margin-top:0;">선택 단지 비교</button>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>선택</th>
+            <th>순위</th>
+            <th>단지명</th>
+            <th>단지ID</th>
+            <th>지역</th>
+            <th>면적</th>
+            <th>건축년도</th>
+            <th>평당가</th>
+            <th>최근접 역</th>
+            <th>최근접 학교</th>
+            <th>거래건수</th>
+            <th>매칭버킷</th>
+            <th>점수</th>
+            <th>퍼센타일</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for row in rows %}
+          <tr>
+            <td><input type="checkbox" name="apt_seq" value="{{ row.apt_seq }}" style="width:auto;" /></td>
+            <td>{{ loop.index }}</td>
+            <td><a href="/apartments/{{ row.apt_seq }}">{{ row.apt_nm }}</a></td>
+            <td><code>{{ row.apt_seq }}</code></td>
+            <td>{{ row.umd_nm }}</td>
+            <td>
+              {{ row.area_bucket_label }}
+              {% if row.match_count and row.match_count > 1 %}
+                <div class="muted">대표 / 총 {{ row.match_count }}버킷</div>
+              {% endif %}
+            </td>
+            <td>{{ row.build_year }}</td>
+            <td>{{ "{:,.0f}".format(row.avg_price_per_py) if row.avg_price_per_py else '-' }}</td>
+            <td>
+              {% if row.nearest_station_name %}
+                {{ row.nearest_station_name }}
+                <div class="muted">{{ "{:,.0f}".format(row.nearest_station_dist_m) if row.nearest_station_dist_m is not none else '-' }}m</div>
+              {% else %}
+                -
+              {% endif %}
+            </td>
+            <td>
+              {% if row.nearest_school_name %}
+                {{ row.nearest_school_name }}
+                {% if row.nearest_school_level %}<span class="muted">({{ row.nearest_school_level }})</span>{% endif %}
+                <div class="muted">{{ "{:,.0f}".format(row.nearest_school_dist_m) if row.nearest_school_dist_m is not none else '-' }}m / 학생 {{ "{:,}".format(row.nearest_school_student_count) if row.nearest_school_student_count is not none else '-' }}</div>
+              {% else %}
+                -
+              {% endif %}
+            </td>
+            <td>{{ row.total_tx_count }}</td>
+            <td>
+              {% if row.matched_area_buckets %}
+                {{ row.matched_area_buckets|join(', ') }}
+              {% else %}
+                -
+              {% endif %}
+            </td>
+            <td>{{ "{:.2f}".format(row.finder_score) if row.finder_score is not none else '-' }}</td>
+            <td>{{ "{:.2f}".format(row.percentile_rank) if row.percentile_rank is not none else '-' }}</td>
+          </tr>
+          {% else %}
+          <tr><td colspan="14" class="muted">조건에 맞는 후보가 없습니다.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </form>
+</section>
+{% endblock %}

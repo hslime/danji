@@ -1,0 +1,627 @@
+{% extends "base.html" %}
+
+{% block head_extra %}
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.css" />
+  <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.Default.css" />
+  <style>
+    .map-shell {
+      display: grid;
+      gap: 12px;
+      grid-template-columns: minmax(0, 1.8fr) minmax(320px, 1fr);
+      align-items: start;
+    }
+
+    .map-stage {
+      position: relative;
+    }
+
+    .search-area-btn {
+      position: absolute;
+      left: 50%;
+      top: 12px;
+      transform: translateX(-50%);
+      z-index: 500;
+      width: auto;
+      margin: 0;
+      padding: 8px 14px;
+      border-radius: 999px;
+      box-shadow: 0 8px 18px rgba(2, 6, 23, 0.16);
+      font-size: 12px;
+    }
+
+    .results-pane {
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      background: #f8fbff;
+      padding: 10px;
+      min-height: 420px;
+    }
+
+    .sheet-toolbar {
+      display: none;
+    }
+
+    .results-list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: grid;
+      gap: 8px;
+      max-height: calc({{ map.height_px }}px - 100px);
+      overflow: auto;
+    }
+
+    .result-item {
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      background: #fff;
+      padding: 9px;
+      display: grid;
+      gap: 6px;
+    }
+
+    .result-title {
+      font-weight: 700;
+      color: var(--ink);
+      text-decoration: none;
+    }
+
+    .result-meta {
+      font-size: 12px;
+      color: var(--muted);
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .result-actions {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .result-actions a {
+      text-decoration: none;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--brand-2);
+      border: 1px solid #c9dafd;
+      background: #eff6ff;
+      padding: 5px 8px;
+      border-radius: 999px;
+    }
+
+    @media (max-width: 960px) {
+      .map-shell {
+        grid-template-columns: 1fr;
+      }
+
+      #discovery-map {
+        height: 56vh !important;
+      }
+
+      .results-pane {
+        position: fixed;
+        left: 12px;
+        right: 12px;
+        bottom: 12px;
+        z-index: 700;
+        min-height: 0;
+        max-height: 76vh;
+        border-radius: 16px;
+        box-shadow: 0 14px 34px rgba(15, 23, 42, 0.28);
+        backdrop-filter: blur(3px);
+      }
+
+      .sheet-toolbar {
+        display: flex;
+        gap: 6px;
+        margin-bottom: 8px;
+      }
+
+      .sheet-toolbar button {
+        width: auto;
+        margin: 0;
+        padding: 5px 10px;
+        border-radius: 999px;
+        border: 1px solid #c9dafd;
+        background: #eff6ff;
+        color: var(--brand-2);
+        font-size: 12px;
+        font-weight: 700;
+      }
+
+      .sheet-toolbar button.is-active {
+        border: none;
+        background: linear-gradient(90deg, #0f766e, #1d4ed8);
+        color: #fff;
+      }
+
+      .results-pane.sheet-peek .results-list {
+        max-height: 120px;
+      }
+
+      .results-pane.sheet-half .results-list {
+        max-height: 300px;
+      }
+
+      .results-pane.sheet-full .results-list {
+        max-height: calc(76vh - 130px);
+      }
+    }
+  </style>
+{% endblock %}
+
+{% block content %}
+<section class="panel">
+  <h1>지도 탐색(빠른 탐색)</h1>
+  <p class="muted">지도에서 가볍게 찾고, 필요할 때만 정밀 분석으로 이동합니다.</p>
+
+  <form id="map-filter-form">
+    <div class="filters">
+      <div>
+        <label for="q">단지명</label>
+        <input id="q" name="q" value="{{ filters.q }}" placeholder="예: 래미안" />
+      </div>
+      <div>
+        <label for="region_code">지역 코드</label>
+        <input id="region_code" name="region_code" value="{{ filters.region_code }}" list="map-region-codes" placeholder="예: 11680" />
+        <datalist id="map-region-codes">
+          {% for region in region_options %}
+            <option value="{{ region.lawd_cd }}">{{ region.region_name }}</option>
+          {% endfor %}
+        </datalist>
+      </div>
+      <div>
+        <label for="area_bucket">면적 버킷</label>
+        <select id="area_bucket" name="area_bucket">
+          <option value="">(전체)</option>
+          {% for bucket in area_bucket_options %}
+            <option value="{{ bucket.value }}" {% if filters.area_bucket == bucket.value %}selected{% endif %}>{{ bucket.label }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div>
+        <label for="min_tx_count">최소 거래건수</label>
+        <input id="min_tx_count" name="min_tx_count" type="number" min="0" value="{{ filters.min_tx_count }}" />
+      </div>
+      <div>
+        <label for="sort_by">정렬 기준</label>
+        <select id="sort_by" name="sort_by">
+          <option value="latest_deal_date" {% if filters.sort_by == 'latest_deal_date' %}selected{% endif %}>최근 거래일</option>
+          <option value="tx_count" {% if filters.sort_by == 'tx_count' %}selected{% endif %}>거래건수</option>
+          <option value="avg_deal_amount" {% if filters.sort_by == 'avg_deal_amount' %}selected{% endif %}>평균 거래가</option>
+          <option value="price_per_py" {% if filters.sort_by == 'price_per_py' %}selected{% endif %}>평당가</option>
+          <option value="name" {% if filters.sort_by == 'name' %}selected{% endif %}>이름</option>
+        </select>
+      </div>
+      <div>
+        <label for="sort_order">정렬 방향</label>
+        <select id="sort_order" name="sort_order">
+          <option value="asc" {% if filters.sort_order == 'asc' %}selected{% endif %}>오름차순</option>
+          <option value="desc" {% if filters.sort_order == 'desc' %}selected{% endif %}>내림차순</option>
+        </select>
+      </div>
+      <div>
+        <label for="limit">표시 건수</label>
+        <input id="limit" name="limit" type="number" min="10" max="300" value="{{ filters.limit }}" />
+      </div>
+    </div>
+
+    <details class="advanced">
+      <summary>고급 필터(요청 시 사용)</summary>
+      <div class="filters">
+        <div>
+          <label for="build_year_min">최소 건축년도</label>
+          <input id="build_year_min" name="build_year_min" type="number" value="{{ filters.build_year_min if filters.build_year_min is not none else '' }}" />
+        </div>
+        <div>
+          <label for="build_year_max">최대 건축년도</label>
+          <input id="build_year_max" name="build_year_max" type="number" value="{{ filters.build_year_max if filters.build_year_max is not none else '' }}" />
+        </div>
+        <div>
+          <label for="min_avg_deal_amount">평균가 하한(만원)</label>
+          <input id="min_avg_deal_amount" name="min_avg_deal_amount" type="number" value="{{ filters.min_avg_deal_amount if filters.min_avg_deal_amount is not none else '' }}" />
+        </div>
+        <div>
+          <label for="max_avg_deal_amount">평균가 상한(만원)</label>
+          <input id="max_avg_deal_amount" name="max_avg_deal_amount" type="number" value="{{ filters.max_avg_deal_amount if filters.max_avg_deal_amount is not none else '' }}" />
+        </div>
+        <div>
+          <label for="min_price_per_py">평당가 하한</label>
+          <input id="min_price_per_py" name="min_price_per_py" type="number" value="{{ filters.min_price_per_py if filters.min_price_per_py is not none else '' }}" />
+        </div>
+        <div>
+          <label for="max_price_per_py">평당가 상한</label>
+          <input id="max_price_per_py" name="max_price_per_py" type="number" value="{{ filters.max_price_per_py if filters.max_price_per_py is not none else '' }}" />
+        </div>
+      </div>
+    </details>
+
+    <div class="inline-actions">
+      <button type="submit" style="width:auto; margin-top:0;">현재 지도에서 검색</button>
+      <button id="locate-btn" type="button" style="width:auto; margin-top:0;">내 위치로 이동</button>
+      <label style="display:flex; align-items:center; gap:8px; font-size:13px; color:#334155;">
+        <input id="auto-search-on-move" type="checkbox" style="width:auto;" />
+        지도 이동 시 자동 조회
+      </label>
+      <a id="advanced-search-link" class="link-reset" href="/search">고급 검색 화면으로</a>
+      <a id="analyze-area-link" class="link-reset" href="/finder?region_type=sgg&region_code={{ default_region_code }}">이 조건 정밀 분석</a>
+      <span id="map-status" class="muted">지도를 불러오는 중...</span>
+    </div>
+  </form>
+</section>
+
+<section class="panel map-shell">
+  <div class="map-stage">
+    <button id="search-area-btn" class="search-area-btn" type="button" hidden>이 지역 다시 검색</button>
+    <div id="discovery-map" class="map-canvas" style="height: {{ map.height_px }}px;"></div>
+  </div>
+
+  <aside id="results-pane" class="results-pane">
+    <div class="sheet-toolbar">
+      <button type="button" data-sheet-mode="peek">요약</button>
+      <button type="button" data-sheet-mode="half">보통</button>
+      <button type="button" data-sheet-mode="full">전체</button>
+    </div>
+    <h2>주요 단지</h2>
+    <p id="result-summary" class="muted">지도 영역 결과를 기다리는 중입니다.</p>
+    <ul id="result-list" class="results-list"></ul>
+  </aside>
+</section>
+{% endblock %}
+
+{% block script_extra %}
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="https://unpkg.com/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js"></script>
+  <script>
+    (() => {
+      if (!window.L) return;
+
+      const mapNode = document.getElementById("discovery-map");
+      const filterForm = document.getElementById("map-filter-form");
+      const locateBtn = document.getElementById("locate-btn");
+      const autoSearchOnMove = document.getElementById("auto-search-on-move");
+      const searchAreaBtn = document.getElementById("search-area-btn");
+      const resultsPane = document.getElementById("results-pane");
+      const resultSummary = document.getElementById("result-summary");
+      const resultList = document.getElementById("result-list");
+      const mapStatus = document.getElementById("map-status");
+      const advancedSearchLink = document.getElementById("advanced-search-link");
+      const analyzeAreaLink = document.getElementById("analyze-area-link");
+      const sheetButtons = Array.from(document.querySelectorAll("[data-sheet-mode]"));
+
+      if (
+        !mapNode ||
+        !filterForm ||
+        !locateBtn ||
+        !autoSearchOnMove ||
+        !searchAreaBtn ||
+        !resultsPane ||
+        !resultSummary ||
+        !resultList ||
+        !mapStatus ||
+        !advancedSearchLink ||
+        !analyzeAreaLink
+      ) {
+        return;
+      }
+
+      const defaultRegionCode = {{ default_region_code | tojson }};
+      const initialZoom = Number({{ map.zoom | tojson }});
+      const defaultLat = Number({{ map.default_lat | tojson }});
+      const defaultLng = Number({{ map.default_lng | tojson }});
+
+      const map = L.map(mapNode, { zoomControl: true }).setView([defaultLat, defaultLng], initialZoom);
+      L.tileLayer({{ map.tile_url | tojson }}, {
+        maxZoom: 19,
+        attribution: {{ map.tile_attribution | tojson }}
+      }).addTo(map);
+
+      const markerLayer = typeof L.markerClusterGroup === "function"
+        ? L.markerClusterGroup({
+            chunkedLoading: true,
+            removeOutsideVisibleBounds: true,
+            disableClusteringAtZoom: 17,
+            spiderfyOnMaxZoom: true,
+          })
+        : L.layerGroup();
+      markerLayer.addTo(map);
+
+      let latestRequestId = 0;
+      let isFetching = false;
+
+      const debounce = (fn, waitMs) => {
+        let timer = null;
+        return (...args) => {
+          if (timer) {
+            window.clearTimeout(timer);
+          }
+          timer = window.setTimeout(() => {
+            timer = null;
+            fn(...args);
+          }, waitMs);
+        };
+      };
+
+      const setSheetMode = (mode) => {
+        resultsPane.classList.remove("sheet-peek", "sheet-half", "sheet-full");
+        resultsPane.classList.add(`sheet-${mode}`);
+        for (const button of sheetButtons) {
+          const isActive = button.getAttribute("data-sheet-mode") === mode;
+          button.classList.toggle("is-active", isActive);
+        }
+      };
+
+      const isMobileView = () => window.matchMedia("(max-width: 960px)").matches;
+
+      const setStatus = (message) => {
+        mapStatus.textContent = message;
+      };
+
+      const createFilterParams = () => {
+        const params = new URLSearchParams();
+        const formData = new FormData(filterForm);
+        for (const [key, value] of formData.entries()) {
+          const normalized = String(value || "").trim();
+          if (normalized) {
+            params.set(key, normalized);
+          }
+        }
+        if (!params.get("region_code")) {
+          params.set("region_code", defaultRegionCode);
+        }
+        params.set("has_coords_only", "true");
+        return params;
+      };
+
+      const updateAdvancedSearchLink = () => {
+        const params = createFilterParams();
+        advancedSearchLink.href = `/search?${params.toString()}`;
+      };
+
+      const updateAnalyzeAreaLink = (items) => {
+        const regionInput = document.getElementById("region_code");
+        const fromInput = regionInput && regionInput.value ? regionInput.value.trim() : "";
+        const fromItems = items.length > 0 && items[0].lawd_cd ? String(items[0].lawd_cd) : "";
+        const targetRegion = fromInput || fromItems || defaultRegionCode;
+        const params = new URLSearchParams({
+          region_type: "sgg",
+          region_code: targetRegion,
+          percentile: "10",
+          months: "12",
+          min_transactions: "2",
+          limit: "50"
+        });
+
+        const areaBucketInput = document.getElementById("area_bucket");
+        if (areaBucketInput && areaBucketInput.value) {
+          params.set("area_bucket", areaBucketInput.value);
+        }
+        analyzeAreaLink.href = `/finder?${params.toString()}`;
+      };
+
+      const renderRows = (items, total) => {
+        markerLayer.clearLayers();
+        resultList.innerHTML = "";
+
+        if (!items.length) {
+          const empty = document.createElement("li");
+          empty.className = "result-item";
+          empty.textContent = "현재 지도 영역에 조건과 맞는 단지가 없습니다.";
+          resultList.appendChild(empty);
+          resultSummary.textContent = `총 ${Number(total || 0).toLocaleString()}건, 현재 표시 0건`;
+          updateAnalyzeAreaLink([]);
+          return;
+        }
+
+        resultSummary.textContent = `총 ${Number(total || 0).toLocaleString()}건, 현재 표시 ${items.length.toLocaleString()}건`;
+
+        for (const row of items) {
+          const lat = Number(row.latitude);
+          const lng = Number(row.longitude);
+          if (Number.isFinite(lat) && Number.isFinite(lng)) {
+            const marker = L.marker([lat, lng]).addTo(markerLayer);
+            marker.bindTooltip(String(row.name || row.apt_seq || "단지"));
+            marker.on("click", () => {
+              window.location.href = `/apartments/${encodeURIComponent(String(row.apt_seq || ""))}`;
+            });
+          }
+
+          const item = document.createElement("li");
+          item.className = "result-item";
+
+          const title = document.createElement("a");
+          title.className = "result-title";
+          title.href = `/apartments/${encodeURIComponent(String(row.apt_seq || ""))}`;
+          title.textContent = String(row.name || row.apt_seq || "이름 없음");
+          item.appendChild(title);
+
+          const latestAmount = row.latest_deal_amount || row.avg_deal_amount;
+          const amountText = latestAmount ? `${Number(latestAmount).toLocaleString()}만원` : "-";
+          const dateText = row.latest_deal_date || "-";
+          const station = row.nearest_station_name ? `${row.nearest_station_name}${row.nearest_station_dist_m != null ? ` ${Number(row.nearest_station_dist_m).toLocaleString()}m` : ""}` : "-";
+
+          const meta = document.createElement("div");
+          meta.className = "result-meta";
+          const latestAmountNode = document.createElement("span");
+          latestAmountNode.textContent = `최근가 ${amountText}`;
+          const latestDateNode = document.createElement("span");
+          latestDateNode.textContent = `최근거래 ${dateText}`;
+          const stationNode = document.createElement("span");
+          stationNode.textContent = `역 ${station}`;
+          meta.appendChild(latestAmountNode);
+          meta.appendChild(latestDateNode);
+          meta.appendChild(stationNode);
+          item.appendChild(meta);
+
+          const actions = document.createElement("div");
+          actions.className = "result-actions";
+
+          const detailLink = document.createElement("a");
+          detailLink.href = `/apartments/${encodeURIComponent(String(row.apt_seq || ""))}`;
+          detailLink.textContent = "상세 보기";
+          actions.appendChild(detailLink);
+
+          const regionCode = row.lawd_cd ? String(row.lawd_cd) : defaultRegionCode;
+          const finderUrl = new URL("/finder", window.location.origin);
+          finderUrl.searchParams.set("region_type", "sgg");
+          finderUrl.searchParams.set("region_code", regionCode);
+          finderUrl.searchParams.set("percentile", "10");
+          finderUrl.searchParams.set("months", "12");
+          finderUrl.searchParams.set("min_transactions", "2");
+          finderUrl.searchParams.set("limit", "50");
+
+          const rowAreaBucket = row.latest_area_bucket || row.area_bucket || "";
+          if (rowAreaBucket) {
+            finderUrl.searchParams.set("area_bucket", String(rowAreaBucket));
+          }
+
+          const analyzeLink = document.createElement("a");
+          analyzeLink.href = `${finderUrl.pathname}${finderUrl.search}`;
+          analyzeLink.textContent = "정밀 분석";
+          actions.appendChild(analyzeLink);
+
+          item.appendChild(actions);
+          resultList.appendChild(item);
+        }
+
+        updateAnalyzeAreaLink(items);
+      };
+
+      const fetchCurrentArea = async () => {
+        if (isFetching) {
+          return;
+        }
+        isFetching = true;
+        const bounds = map.getBounds();
+        const params = createFilterParams();
+        params.set("min_lat", bounds.getSouthWest().lat.toFixed(6));
+        params.set("max_lat", bounds.getNorthEast().lat.toFixed(6));
+        params.set("min_lng", bounds.getSouthWest().lng.toFixed(6));
+        params.set("max_lng", bounds.getNorthEast().lng.toFixed(6));
+
+        updateAdvancedSearchLink();
+
+        const requestId = ++latestRequestId;
+        searchAreaBtn.hidden = true;
+        searchAreaBtn.disabled = true;
+        setStatus("현재 지도 영역을 조회 중입니다...");
+
+        try {
+          const response = await fetch(`/api/apartments?${params.toString()}`);
+          if (!response.ok) {
+            throw new Error(`API ${response.status}`);
+          }
+          const payload = await response.json();
+          if (requestId !== latestRequestId) {
+            return;
+          }
+          const items = Array.isArray(payload.items) ? payload.items : [];
+          renderRows(items, payload.total || 0);
+          setStatus(`조회 완료: ${items.length.toLocaleString()}건 표시`);
+          if (isMobileView() && resultsPane.classList.contains("sheet-peek") && items.length > 0) {
+            setSheetMode("half");
+          }
+        } catch (error) {
+          if (requestId !== latestRequestId) {
+            return;
+          }
+          resultSummary.textContent = "지도 영역 조회 중 오류가 발생했습니다.";
+          resultList.innerHTML = "";
+          const row = document.createElement("li");
+          row.className = "result-item";
+          row.textContent = "데이터를 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.";
+          resultList.appendChild(row);
+          setStatus("조회 실패");
+        } finally {
+          isFetching = false;
+          searchAreaBtn.disabled = false;
+        }
+      };
+
+      const fetchCurrentAreaDebounced = debounce(() => {
+        void fetchCurrentArea();
+      }, 220);
+
+      filterForm.addEventListener("submit", (event) => {
+        event.preventDefault();
+        fetchCurrentAreaDebounced();
+      });
+
+      filterForm.addEventListener("change", () => {
+        updateAdvancedSearchLink();
+        searchAreaBtn.hidden = false;
+      });
+
+      map.on("moveend", () => {
+        if (autoSearchOnMove.checked) {
+          fetchCurrentAreaDebounced();
+          return;
+        }
+        setStatus("지도를 이동했습니다. '이 지역 다시 검색'으로 갱신하세요.");
+        searchAreaBtn.hidden = false;
+      });
+
+      searchAreaBtn.addEventListener("click", () => {
+        fetchCurrentAreaDebounced();
+      });
+
+      for (const button of sheetButtons) {
+        button.addEventListener("click", () => {
+          const mode = button.getAttribute("data-sheet-mode") || "half";
+          setSheetMode(mode);
+        });
+      }
+
+      if (isMobileView()) {
+        setSheetMode("peek");
+      }
+
+      locateBtn.addEventListener("click", () => {
+        if (!navigator.geolocation) {
+          setStatus("브라우저 위치 기능을 지원하지 않아 기본 위치를 사용합니다.");
+          return;
+        }
+        setStatus("현재 위치를 확인 중입니다...");
+        navigator.geolocation.getCurrentPosition(
+          (position) => {
+            map.setView([position.coords.latitude, position.coords.longitude], Math.max(initialZoom, 15));
+            fetchCurrentAreaDebounced();
+          },
+          () => {
+            setStatus("위치 권한이 없어 기본 위치에서 조회합니다.");
+            fetchCurrentAreaDebounced();
+          },
+          {
+            enableHighAccuracy: false,
+            timeout: 7000,
+            maximumAge: 60000,
+          }
+        );
+      });
+
+      updateAdvancedSearchLink();
+
+      if (navigator.geolocation) {
+        navigator.geolocation.getCurrentPosition(
+          (position) => {
+            map.setView([position.coords.latitude, position.coords.longitude], Math.max(initialZoom, 15));
+            fetchCurrentAreaDebounced();
+          },
+          () => {
+            fetchCurrentAreaDebounced();
+          },
+          {
+            enableHighAccuracy: false,
+            timeout: 5000,
+            maximumAge: 300000,
+          }
+        );
+      } else {
+        fetchCurrentAreaDebounced();
+      }
+    })();
+  </script>
+{% endblock %}
