@@ -11,9 +11,51 @@
   {% endif %}
 </section>
 
+<section class="panel">
+  <h2>기능 카탈로그</h2>
+  <p class="muted">이 프로젝트가 제공하는 기능을 한눈에 정리했습니다. 데이터 갱신 작업은 이 페이지에서 바로 실행할 수 있고(서버에서 실행되어 토큰 소비 없음), 그 외 일회성·터미널 작업은 명령어만 안내합니다.</p>
+
+  <div class="stack" style="margin-top:12px;">
+    <article class="card">
+      <div class="value" style="font-size:14px; font-weight:700;">분석 · 탐색 (읽기 전용)</div>
+      <ul style="margin:8px 0 0; padding-left:18px; font-size:13px; line-height:1.9;">
+        <li><a href="/map">지도 탐색</a> — 지역/면적/가격/연식 필터로 지도에서 단지 찾기 (메인)</li>
+        <li><a href="/search">고급 검색</a> — 표 기반 정밀 검색 · 페이지네이션</li>
+        <li><a href="/finder">맞춤 찾기</a> — 저평가/맞춤 조건 단지 발굴</li>
+        <li><a href="/compare">비교</a> — 여러 단지 비교</li>
+        <li><a href="/settings">설정 · 리포트</a> — 데이터 현황, 수집 상태, 리포트 열람</li>
+      </ul>
+    </article>
+
+    <article class="card">
+      <div class="value" style="font-size:14px; font-weight:700;">데이터 갱신 (아래에서 실행 가능)</div>
+      <ul style="margin:8px 0 0; padding-left:18px; font-size:13px; line-height:1.9;">
+        <li><a href="#op-apt">아파트 갱신</a> — 활성 지역 최신월까지 수집 + 집계 + 마스터 갱신</li>
+        <li><a href="#op-vh">빌라 · 단독 갱신</a> — 연립다세대/단독다가구 (수집 이력 지역만)</li>
+        <li><a href="#op-rerun">미수집월 재수집</a> — failed/partial 로 남은 달 다시 수집</li>
+        <li><a href="#op-nodata">no_data 점검</a> — 무거래 추세/정합성 점검 리포트</li>
+        <li><a href="#op-regions">지역 활성화</a> — 수집 대상 지역 on/off</li>
+      </ul>
+    </article>
+
+    <article class="card">
+      <div class="value" style="font-size:14px; font-weight:700;">참조 · 기타 (터미널에서 실행)</div>
+      <p class="muted" style="margin:6px 0;">대화형 확인·API 쿼터 소모·일회성 작업이라 웹 실행에서 제외했습니다. 프로젝트 폴더에서 아래 명령을 직접 실행하세요.</p>
+      <ul style="margin:8px 0 0; padding-left:18px; font-size:12px; line-height:1.9;">
+        <li>역 좌표 동기화 — <code>python scripts/sync_stations_capital.py</code></li>
+        <li>학교 좌표 동기화 — <code>python scripts/sync_schools_public.py</code></li>
+        <li>세대수 보강(K-apt) — <code>python scripts/sync_apartments_kapt.py</code></li>
+        <li>단지 지오코딩 — <code>python apt_analysis.py complexes geocode</code></li>
+        <li>역세권/학군 매핑 재계산 — <code>python apt_analysis.py stations rebuild</code> / <code>schools rebuild</code></li>
+        <li>재개발 페이지 생성 — <code>scripts/redev/</code> 파이프라인 (<code>gen_redev_data.py</code> → <code>make_bangbaeN_config.py</code> → <code>gen_redev_page.py</code>)</li>
+      </ul>
+    </article>
+  </div>
+</section>
+
 <section class="stack">
-  <article class="panel">
-    <h2>1) Monthly Refresh</h2>
+  <article class="panel" id="op-apt">
+    <h2>1) Monthly Refresh (아파트)</h2>
     <form method="post" action="/operations/monthly-refresh">
       <div class="filters" style="grid-template-columns: repeat(3, minmax(0, 1fr));">
         <div>
@@ -44,7 +86,34 @@
     </form>
   </article>
 
-  <article class="panel">
+  <article class="panel" id="op-vh">
+    <h2>1-B) Villa/House Refresh (빌라 · 단독)</h2>
+    <p class="muted" style="margin:0 0 8px;">연립다세대/단독다가구 갱신. 대상은 수집 이력이 있는 지역(현재 서초/강남/광진)으로 자동 한정됩니다. regions 를 지정하면 그 지역만 처리합니다.</p>
+    <form method="post" action="/operations/villa-house-refresh">
+      <div class="filters" style="grid-template-columns: repeat(3, minmax(0, 1fr));">
+        <div>
+          <label for="vh_months_backfill">months_backfill</label>
+          <input id="vh_months_backfill" name="months_backfill" type="number" min="1" max="24" value="{{ defaults.vh_months_backfill }}" />
+        </div>
+        <div>
+          <label for="vh_raw_xml">raw_xml</label>
+          <select id="vh_raw_xml" name="raw_xml">
+            <option value="drop" {% if defaults.vh_raw_xml == 'drop' %}selected{% endif %}>drop</option>
+            <option value="keep" {% if defaults.vh_raw_xml == 'keep' %}selected{% endif %}>keep</option>
+          </select>
+        </div>
+        <div>
+          <label for="vh_num_rows">num_of_rows</label>
+          <input id="vh_num_rows" name="num_of_rows" type="number" min="10" max="10000" value="{{ defaults.vh_num_of_rows }}" />
+        </div>
+      </div>
+      <label for="vh_regions" style="font-size:12px; color:#5b6880;">regions (optional, comma separated)</label>
+      <input id="vh_regions" name="regions" placeholder="11650,11680,11215" />
+      <button type="submit">villa_house_refresh 실행</button>
+    </form>
+  </article>
+
+  <article class="panel" id="op-rerun">
     <h2>2) Rerun Incomplete</h2>
     <form method="post" action="/operations/rerun-incomplete">
       <div class="filters" style="grid-template-columns: repeat(3, minmax(0, 1fr));">
@@ -72,7 +141,7 @@
 </section>
 
 <section class="stack">
-  <article class="panel">
+  <article class="panel" id="op-nodata">
     <h2>3) no_data Trend</h2>
     <form method="post" action="/operations/no-data-trend">
       <div class="filters" style="grid-template-columns: repeat(3, minmax(0, 1fr));">
@@ -99,7 +168,7 @@
     </form>
   </article>
 
-  <article class="panel">
+  <article class="panel" id="op-regions">
     <h2>4) Regions 관리</h2>
     <form method="post" action="/operations/regions/set-active">
       <label for="region_codes_on" style="font-size:12px; color:#5b6880;">activate codes</label>

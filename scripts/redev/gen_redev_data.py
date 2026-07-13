@@ -3,7 +3,7 @@
 gen_redev_data.py — Query apt.db for villa/house quarterly price data.
 
 Usage:
-    python scripts/gen_redev_data.py \
+    python scripts/redev/gen_redev_data.py \
         --sgg_cd 11650 \
         --umd_nm 방배동 \
         --db data/apt.db \

@@ -5,6 +5,13 @@
 - 웹 서버: `scripts/run_web.py` → `src/web/app.py`
 - DB 스키마: `src/db.py`
 
+## 디렉터리 역할
+- `src/` — 핵심 도메인 모듈 (db, ingest, complexes, schools, stations, stats…)
+- `src/web/` — FastAPI 앱. `app.py`=설정+라우터 조립, `routes/`=영역별 라우터(browse/api/settings/operations/legacy), `helpers.py`=파싱/URL, `dependencies.py`=admin 인증, `data_service.py`=조회 로직, `job_service.py`=백그라운드 job
+- `scripts/` — 실행형 자동화 스크립트 (수집/동기화/운영). `scripts/redev/`=재개발 분석 페이지 생성(일회성)
+- `tools/` — 애드혹 디버깅·점검 스크립트 (하드코딩 값 포함, 일회성)
+- `tests/` — `src/` 미러링
+
 ## 환경 변수 (.env)
 | 변수 | 설명 |
 |------|------|

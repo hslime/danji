@@ -110,8 +110,9 @@ python scripts/run_web.py --open-browser
 danji/
 ├── apt_analysis.py       # CLI 진입점
 ├── src/                  # 핵심 모듈
-│   └── web/              # FastAPI 웹 앱
+│   └── web/              # FastAPI 웹 앱 (app.py=조립, routes/=라우터, helpers/dependencies)
 ├── scripts/              # 자동화 스크립트
+│   └── redev/            # 재개발 분석 페이지 생성 파이프라인 (일회성)
 ├── tools/                # 디버깅·점검 도구
 ├── tests/                # 테스트
 ├── docs/templates/       # 재개발 페이지 템플릿

@@ -71,7 +71,7 @@ Store `config["sgg_cd"]` and `config["umd_nm"]`.
 
 Run the data generation script:
 ```bash
-python scripts/gen_redev_data.py \
+python scripts/redev/gen_redev_data.py \
   --sgg_cd SGGCD \
   --umd_nm UMD_NM \
   --db data/apt.db \
@@ -84,7 +84,7 @@ This outputs a JS file with QUARTERS, VILLA_*, HOUSE_* arrays.
 **Zone filtering (optional but recommended):** When the zone covers a specific 지번 range, add `--bonbun_min` / `--bonbun_max` to limit villa data to that range. This gives more accurate price signals than using 동 전체 data.
 
 ```bash
-python scripts/gen_redev_data.py \
+python scripts/redev/gen_redev_data.py \
   --sgg_cd SGGCD \
   --umd_nm UMD_NM \
   --db data/apt.db \
@@ -117,7 +117,7 @@ Store as `config["event_indices"]` dict (e.g. `{"예정구역": 0, "정비구역
 ### Step 6 — Render the Template
 
 ```bash
-python scripts/gen_redev_page.py \
+python scripts/redev/gen_redev_page.py \
   --config /path/to/config.json \
   --data docs/templates/_chart_data_ZONE.js \
   --template docs/templates/redev_template.html \

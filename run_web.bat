@@ -24,8 +24,13 @@ if "%OPEN_BROWSER%"=="" set "OPEN_BROWSER=1"
 set "BROWSER_ARGS="
 if "%OPEN_BROWSER%"=="0" set "BROWSER_ARGS=--no-open-browser"
 
-echo [INFO] Starting APT web finder on http://%HOST%:%PORT%
-python scripts\run_web.py --host %HOST% --port %PORT% --db-path data\apt.db --reports-dir reports --job-logs-dir data\jobs %INIT_ARGS% %BROWSER_ARGS%
+REM --open-path: page to auto-open on startup. Default = full feature hub (operations console).
+REM   To open the map browse page instead, pass /map as the 6th argument.
+set "OPEN_PATH=%~6"
+if "%OPEN_PATH%"=="" set "OPEN_PATH=/settings/operations"
+
+echo [INFO] Starting APT web finder on http://%HOST%:%PORT%  (open: %OPEN_PATH%)
+python scripts\run_web.py --host %HOST% --port %PORT% --db-path data\apt.db --reports-dir reports --job-logs-dir data\jobs --open-path %OPEN_PATH% %INIT_ARGS% %BROWSER_ARGS%
 
 if errorlevel 1 (
   echo.

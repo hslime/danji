@@ -3,7 +3,7 @@
 gen_redev_page.py — Render redevelopment analysis HTML from template + config.
 
 Usage:
-    python scripts/gen_redev_page.py \
+    python scripts/redev/gen_redev_page.py \
         --config config.json \
         --data docs/templates/_chart_data_zone.js \
         --template docs/templates/redev_template.html \
